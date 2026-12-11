@@ -1,0 +1,34 @@
+[project]
+name = "hack-for-hearts"
+version = "0.1.0"
+description = "Hack for Hearts 2026: reusable Streamlit base for an RHD-prevention app (synthetic data only)"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.20.0",
+    "fairlearn>=0.15.0",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.10.0",
+    "shap>=0.54.1",
+    "streamlit>=1.68.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]

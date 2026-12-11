@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+*.egg-info
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: never commit
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Real or organiser-supplied data stays local (synthetic sample lives in data/sample/)
+data/raw/
+
+# Streamlit agent skills (environment-specific symlinks into .venv)
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
+
+# Playwright CLI working files, screenshots and videos
+.playwright/
+.playwright-cli/
+artifacts/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# macOS
+.DS_Store
