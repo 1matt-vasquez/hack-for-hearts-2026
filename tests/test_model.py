@@ -1,0 +1,121 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.core.data import load_sample_tables
+from app.core.model import (
+    ModelError,
+    confusion_at,
+    fairness_table,
+    make_target,
+    reasons_for_row,
+    shap_values,
+    suggest_features,
+    train_baselines,
+)
+
+
+@pytest.fixture(scope="module")
+def tables():
+    return load_sample_tables()
+
+
+@pytest.fixture(scope="module")
+def register_run(tables):
+    df = tables["patient_register"]
+    return train_baselines(df, "high_risk", suggest_features(df, "high_risk"))
+
+
+def test_train_on_register(register_run):
+    assert set(register_run.models) == {"Logistic regression", "Gradient boosting"}
+    assert register_run.metrics["Logistic regression"]["roc_auc"] > 0.7
+    for m in register_run.metrics.values():
+        assert set(m) >= {"roc_auc", "recall", "precision", "accuracy", "n_test"}
+
+
+def test_train_on_strep(tables):
+    df = tables["strep_a_tests"]
+    feats = suggest_features(df, "lab_result")
+    assert "poc_result" in feats
+    run = train_baselines(df, "lab_result", feats, positive="Positive")
+    assert run.metrics["Gradient boosting"]["n_test"] > 400
+    assert run.y_test.isin([0, 1]).all()
+
+
+def test_train_random_schema():
+    rng = np.random.default_rng(1)
+    n = 200
+    df = pd.DataFrame(
+        {
+            "x1": rng.normal(size=n),
+            "x2": rng.choice(["a", "b", "c"], n),
+            "x3": np.where(rng.random(n) < 0.2, np.nan, rng.integers(0, 50, n)),
+            "flag": rng.choice(["Y", "N"], n),
+        }
+    )
+    df["target"] = np.where(df["x1"] + (df["x2"] == "a") > 0.5, "yes", "no")
+    run = train_baselines(df, "target", suggest_features(df, "target"))
+    assert run.metrics["Logistic regression"]["roc_auc"] > 0.6
+
+
+def test_train_rejects_degenerate():
+    one_class = pd.DataFrame({"x": range(100), "y": ["No"] * 100})
+    with pytest.raises(ModelError):
+        train_baselines(one_class, "y", ["x"])
+    tiny = pd.DataFrame({"x": range(20), "y": ["Yes", "No"] * 10})
+    with pytest.raises(ModelError):
+        train_baselines(tiny, "y", ["x"])
+    with pytest.raises(ModelError):
+        train_baselines(pd.DataFrame({"y": ["Yes", "No"] * 50}), "y", [])
+
+
+def test_suggest_features_excludes_ids(tables):
+    feats = suggest_features(tables["strep_a_tests"], "lab_result")
+    assert "test_id" not in feats
+    assert "lab_result" not in feats
+    assert "test_date" not in feats
+    reg = suggest_features(tables["patient_register"], "high_risk")
+    assert "patient_id" not in reg
+    notes = pd.DataFrame(
+        {
+            "notes": [f"free text note number {i} about a visit" for i in range(80)],
+            "y": ["Yes", "No"] * 40,
+        }
+    )
+    assert suggest_features(notes, "y") == []
+
+
+def test_make_target_one_vs_rest():
+    s = pd.Series(["Mild", "Severe", "None", "Severe", None])
+    t = make_target(s, positive="Severe")
+    assert t.tolist()[:4] == [0, 1, 0, 1]
+    assert pd.isna(t.iloc[4])
+
+
+def test_confusion_at(register_run):
+    name = "Logistic regression"
+    c = confusion_at(register_run.y_test, register_run.proba[name], 0.5)
+    assert c["tp"] + c["fp"] + c["fn"] + c["tn"] == len(register_run.y_test)
+
+
+def test_shap_values_shape(register_run):
+    values, names, X = shap_values(register_run, "Gradient boosting", max_rows=50)
+    assert values.shape == (len(X), len(names))
+    assert set(names) == set(register_run.features)
+
+
+def test_reasons_for_row(register_run):
+    for name in register_run.models:
+        reasons = reasons_for_row(register_run, name, 0, top_k=3)
+        assert 1 <= len(reasons) <= 3
+        assert all(any(f in r for f in register_run.features) for r in reasons)
+        assert all(("raised" in r) or ("lowered" in r) for r in reasons)
+
+
+def test_fairness_table(register_run, tables):
+    df = tables["patient_register"]
+    group = df.loc[register_run.X_test.index, "region"]
+    out = fairness_table(register_run, "Logistic regression", group, threshold=0.5)
+    assert set(out["group"]) == set(group.unique())
+    assert list(out.columns) == ["group", "n", "recall", "selection_rate"]
+    assert out["recall"].dropna().between(0, 1).all()
