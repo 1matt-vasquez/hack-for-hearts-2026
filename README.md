@@ -34,7 +34,7 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 ## Test it
 
 ```bash
-uv run pytest                 # 56 tests: core logic and every page (Streamlit AppTest)
+uv run pytest                 # core logic, every page (AppTest) and awkward-CSV robustness
 uv run ruff check .           # lint
 uv run ty check app app_pages streamlit_app.py scripts   # types
 scripts/smoke.sh              # real browser, desktop + phone, screenshots in artifacts/smoke/

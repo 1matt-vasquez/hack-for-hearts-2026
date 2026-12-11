@@ -140,8 +140,10 @@ freq_label = st.segmented_control(
     "Period", ["Month", "Week"], default="Month", required=True, key="ww_freq"
 )
 t = trend(df, date, outcome, positive=positive, freq="W" if freq_label == "Week" else "MS")
-if t is None:
+if t is None and date is None:
     st.info("Pick a date column to see the trend over time.")
+elif t is None:
+    st.info(f"Couldn't read enough dates in '{date}' (need at least half the rows) for a trend.")
 else:
     line_chart(
         t,

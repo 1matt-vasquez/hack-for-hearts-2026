@@ -55,7 +55,8 @@ with st.container(border=True):
     )
     train = st.button("Train models", key="train", type="primary", icon=":material/play_arrow:")
 
-signature = (name, target, positive, tuple(features))
+source = st.session_state.get("data_source")
+signature = (source, name, target, positive, tuple(features))
 if train:
     try:
         with st.spinner("Training..."):
@@ -69,7 +70,7 @@ run = st.session_state.get("model_run")
 if run is None:
     st.info("Pick what to predict and click **Train models**.", icon=":material/arrow_upward:")
     st.stop()
-if st.session_state.get("model_signature", (None,))[0] != name:
+if st.session_state.get("model_signature", (None, None))[:2] != (source, name):
     st.info("The last model was trained on another table. Click **Train models** for this one.")
     st.stop()
 if st.session_state.get("model_signature") != signature:

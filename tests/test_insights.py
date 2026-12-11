@@ -84,3 +84,18 @@ def test_trend_none_without_dates(strep):
     assert trend(strep, None, "lab_result") is None
     bad = pd.DataFrame({"d": ["soon", "later"], "o": ["Yes", "No"]})
     assert trend(bad, "d", "o") is None
+
+
+def test_hotspots_none_when_overall_rate_is_zero():
+    rates = pd.DataFrame(
+        {
+            "group": ["A", "B"],
+            "n": [50, 50],
+            "positives": [0, 0],
+            "rate": [0.0, 0.0],
+            "rate_low": [0.0, 0.0],
+            "rate_high": [0.07, 0.07],
+            "flagged": [False, False],
+        }
+    )
+    assert hotspots(rates, 0.0).empty

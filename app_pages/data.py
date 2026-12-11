@@ -68,10 +68,13 @@ elif role in {"category", "binary"}:
         alt=f"Most common values of {col}",
     )
 else:
-    st.info(
-        "This column looks like an ID or free text, so it isn't charted. "
-        f"It has {df[col].nunique():,} distinct values."
-    )
+    if role == "empty":
+        st.info("This column is empty.")
+    else:
+        st.info(
+            "This column looks like an ID or free text, so it isn't charted. "
+            f"It has {df[col].nunique():,} distinct values."
+        )
 
 st.download_button(
     "Download this table as CSV",

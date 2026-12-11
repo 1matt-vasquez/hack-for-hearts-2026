@@ -132,3 +132,27 @@ def test_zero_one_outcome_with_blanks_defaults_to_true_rate():
     at.switch_page("app_pages/where_when.py").run()
     assert not at.exception
     assert _overall_rate(at) == "33%"
+
+
+def test_where_when_explains_unreadable_dates():
+    # A real date column, but 60% blank: too few dates to draw a trend.
+    when = [f"2026-01-{i % 28 + 1:02d}" if i % 5 < 2 else "" for i in range(40)]
+    rows = "\n".join(f"{'AB'[i % 2]},{when[i]},{['Yes', 'No'][i % 2]}" for i in range(40))
+    at = _app()
+    _upload(at, "dates.csv", f"site,when,result\n{rows}\n".encode())
+    at.switch_page("app_pages/where_when.py").run()
+    assert not at.exception
+    infos = " ".join(i.value for i in at.info)
+    assert "couldn't read" in infos.lower() and "when" in infos
+
+
+def test_same_table_name_from_upload_needs_retraining():
+    at = _app()
+    at.switch_page("app_pages/model.py").run()
+    at.button(key="train").click().run()
+    assert at.session_state["model_run"] is not None
+    sample = (Path(ENTRY).parent / "data/sample/strep_a_tests.csv").read_bytes()
+    _upload(at, "strep_a_tests.csv", sample)
+    at.switch_page("app_pages/model.py").run()
+    assert not at.exception
+    assert any("another table" in i.value for i in at.info)

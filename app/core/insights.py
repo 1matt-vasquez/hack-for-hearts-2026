@@ -60,6 +60,8 @@ def hotspots(
     rates: pd.DataFrame, overall_rate: float, ratio: float = 1.5, min_n: int = 10
 ) -> pd.DataFrame:
     """Groups clearly above the overall rate, or at least `ratio` times it with enough tests."""
+    if overall_rate <= 0:  # nothing positive anywhere: no hotspots
+        return rates.iloc[0:0]
     high = (rates["rate"] >= ratio * overall_rate) & (rates["n"] >= min_n)
     return rates[rates["flagged"] | high].reset_index(drop=True)
 
