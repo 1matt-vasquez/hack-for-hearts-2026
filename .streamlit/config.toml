@@ -1,0 +1,21 @@
+# Calm, accessible health-sector look. System fonts only: no web-font downloads,
+# so the app looks the same with poor or no connectivity.
+[theme]
+base = "light"
+primaryColor = "#0F6E6E"            # deep teal; white button text passes contrast
+backgroundColor = "#FAFAF7"
+secondaryBackgroundColor = "#EEF3F1"
+textColor = "#1A2A2A"
+linkColor = "#0B5C5C"
+borderColor = "#CBD5D1"
+font = "sans-serif"
+baseRadius = "medium"
+# Colour-blind-safe categorical palette (Okabe-Ito based), teal first.
+chartCategoricalColors = ["#0F6E6E", "#C2410C", "#0072B2", "#CC79A7", "#E69F00", "#56B4E9", "#555555"]
+chartSequentialColors = ["#EEF7F6", "#D3ECE9", "#AEDBD6", "#86C8C1", "#5EB3AB", "#3A9C94", "#22857D", "#137067", "#0B5A53", "#06443F"]
+
+[server]
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false

@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, cast
 
 import pandas as pd
 
@@ -59,9 +59,9 @@ def _to_bytes(source: bytes | str | Path | io.IOBase) -> bytes:
     if isinstance(source, bytes):
         return source
     if hasattr(source, "getvalue"):  # Streamlit UploadedFile, BytesIO
-        return source.getvalue()
+        return cast(Any, source).getvalue()
     if hasattr(source, "read"):
-        return source.read()
+        return cast(Any, source).read()
     return Path(source).read_bytes()
 
 

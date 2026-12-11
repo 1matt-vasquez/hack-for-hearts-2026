@@ -39,10 +39,10 @@ about 150 words unless asked for more. Say clearly when the summary can't answer
 
 def get_api_key(secrets: Mapping | None = None) -> str | None:
     """Key from Streamlit secrets first, then the ANTHROPIC_API_KEY environment variable."""
-    if secrets:
+    if secrets is not None:
         try:
             value = secrets.get("ANTHROPIC_API_KEY")
-        except Exception:  # Streamlit raises if no secrets file exists
+        except Exception:  # Streamlit raises when no secrets file exists
             value = None
         if value:
             return str(value)
@@ -126,5 +126,7 @@ def ask_claude(
 
     if response.stop_reason == "refusal":
         return "Claude declined to answer this one. Try rephrasing the question."
-    text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+    text = "".join(
+        getattr(b, "text", "") for b in response.content if getattr(b, "type", "") == "text"
+    )
     return text.strip() or "Claude returned no text."

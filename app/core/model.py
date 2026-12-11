@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import partial
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -213,11 +214,11 @@ def _shap_for(run: ModelRun, model_name: str, rows: pd.DataFrame) -> tuple[np.nd
     prep, est = pipe[:-1], pipe[-1]
     Xt = prep.transform(rows)
     if isinstance(est, LogisticRegression):
-        background = run.X_train.sample(min(200, len(run.X_train)), random_state=0)
+        background = run.X_train.sample(min(100, len(run.X_train)), random_state=0)
         explainer = shap.LinearExplainer(est, prep.transform(background))
     else:
         explainer = shap.TreeExplainer(est)
-    values = np.asarray(explainer(Xt).values)
+    values = np.asarray(cast(Any, explainer(Xt)).values)
     if values.ndim == 3:  # some explainers return one slice per class
         values = values[:, :, -1]
 
