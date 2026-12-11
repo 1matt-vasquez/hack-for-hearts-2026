@@ -39,7 +39,10 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 def rate_by_group(
     df: pd.DataFrame, group: str, outcome: str, positive: str | None = None, min_n: int = 10
 ) -> pd.DataFrame:
-    """Positive rate per group with 95% intervals. Flagged = enough tests and clearly above overall."""
+    """Positive rate per group with 95% intervals.
+
+    Flagged = at least `min_n` tests and the interval sits clearly above the overall rate.
+    """
     o = outcome_as_bool(df[outcome], positive)
     d = pd.DataFrame({"group": df[group].astype("string"), "o": o}).dropna()
     g = d.groupby("group", sort=False)["o"].agg(n="size", positives="sum").reset_index()
@@ -99,7 +102,10 @@ def agreement(
     positive_quick: str | None = None,
     positive_ref: str | None = None,
 ) -> dict:
-    """2x2 comparison of a quick test against a reference. Rows missing either result are skipped."""
+    """2x2 comparison of a quick test against a reference.
+
+    Rows missing either result are skipped.
+    """
     q = outcome_as_bool(df[quick], positive_quick)
     r = outcome_as_bool(df[reference], positive_ref)
     both = q.notna() & r.notna()
