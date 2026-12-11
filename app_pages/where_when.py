@@ -3,11 +3,13 @@ import streamlit as st
 from app.core.data import positive_label_guess
 from app.core.insights import hotspots, rate_by_group, trend
 from app.ui import (
+    as_percent,
     bar_chart,
     column_select,
     columns_with,
     line_chart,
     pct,
+    percent_column,
     require_table,
     value_select,
 )
@@ -114,6 +116,7 @@ table = rates.assign(
 )[["group", "n", "positives", "rate", "95% interval", "Hotspot"]].rename(
     columns={"group": "Place", "n": "Results", "positives": "Positive", "rate": "Rate"}
 )
+table = as_percent(table, ["Rate"])
 hot_table = table[table["Hotspot"] == "Yes"]
 if hot_table.empty:
     st.success("No place stands out from the overall rate.", icon=":material/check_circle:")
@@ -121,14 +124,14 @@ st.dataframe(
     hot_table if not hot_table.empty else table.head(10),
     hide_index=True,
     key="hotspot_table",
-    column_config={"Rate": st.column_config.NumberColumn(format="percent")},
+    column_config={"Rate": percent_column()},
     alt="Places flagged as hotspots, with counts, rates and 95% intervals",
 )
 with st.expander("All places"):
     st.dataframe(
         table,
         hide_index=True,
-        column_config={"Rate": st.column_config.NumberColumn(format="percent")},
+        column_config={"Rate": percent_column()},
         alt=f"Every {place} with its positive rate",
     )
 

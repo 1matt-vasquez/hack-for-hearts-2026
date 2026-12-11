@@ -6,6 +6,7 @@ Business logic lives in app/core (no Streamlit there); this module is only prese
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
 import pandas as pd
 import streamlit as st
@@ -148,6 +149,19 @@ def pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x * 100:.0f}%"
 
 
+def as_percent(df: pd.DataFrame, columns: Iterable[str]) -> pd.DataFrame:
+    """0-1 shares to 0-100 so tables can show whole percentages ('58%')."""
+    out = df.copy()
+    for c in columns:
+        out[c] = out[c] * 100
+    return out
+
+
+def percent_column() -> Any:
+    """Table column showing whole percentages, for values already scaled by as_percent."""
+    return st.column_config.NumberColumn(format="%.0f%%")
+
+
 def with_ci(metric: tuple[float, float, float] | None) -> str:
     if metric is None:
         return "n/a"
@@ -159,9 +173,16 @@ def with_ci(metric: tuple[float, float, float] | None) -> str:
 
 
 def bar_chart(
-    df: pd.DataFrame, x: str, y: str, alt: str, horizontal: bool = False, percent: bool = False
+    df: pd.DataFrame,
+    x: str,
+    y: str,
+    alt: str,
+    horizontal: bool = False,
+    percent: bool = False,
+    fmt: str | None = None,
 ) -> None:
-    fmt = "percent" if percent else "%,d"
+    """Bar chart. Default number format: percent for 0-1 shares, otherwise whole numbers."""
+    fmt = fmt or ("percent" if percent else "%,d")
     value_axis = {"type": "value", "axisLabel": {"formatter": fmt}}
     cat_axis = {"type": "category"}
     data = df[[x, y]].copy()

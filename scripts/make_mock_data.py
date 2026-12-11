@@ -1,7 +1,7 @@
 """Generate clearly fake (synthetic) sample data for the Hack for Hearts base app.
 
 Nothing here is real patient data. Community names are placeholders ("Community 01" ...),
-coordinates are random points inside a box over Western Australia, not real places.
+coordinates are random points inland in Western Australia, not real places.
 
 Run: uv run python scripts/make_mock_data.py
 """
@@ -31,8 +31,8 @@ def _community_table(rng: np.random.Generator) -> pd.DataFrame:
             {
                 "community": name,
                 "remoteness": rng.choice(REMOTENESS, p=[0.25, 0.4, 0.35]),
-                "lat_centre": rng.uniform(-34.0, -15.0),
-                "lon_centre": rng.uniform(114.0, 128.5),
+                "lat_centre": rng.uniform(-29.5, -19.0),
+                "lon_centre": rng.uniform(117.5, 127.5),
                 "base_rate": base,
             }
         )

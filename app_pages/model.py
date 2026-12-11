@@ -12,7 +12,16 @@ from app.core.model import (
     suggest_features,
     train_baselines,
 )
-from app.ui import bar_chart, column_select, disclaimer, pct, require_table, value_select
+from app.ui import (
+    as_percent,
+    bar_chart,
+    column_select,
+    disclaimer,
+    pct,
+    percent_column,
+    require_table,
+    value_select,
+)
 
 name, df = require_table()
 disclaimer()
@@ -108,6 +117,7 @@ bar_chart(
     "column",
     "impact",
     horizontal=True,
+    fmt="%.2f",
     alt=f"Columns ranked by impact on the prediction; top is {importance['column'].iloc[0]}",
 )
 st.caption(
@@ -142,7 +152,7 @@ group = column_select(
 if group:
     fair = fairness_table(run, model_name, df[group], threshold)
     st.dataframe(
-        fair.rename(
+        as_percent(fair, ["recall", "selection_rate"]).rename(
             columns={
                 "group": group,
                 "n": "Test rows",
@@ -152,8 +162,8 @@ if group:
         ),
         hide_index=True,
         column_config={
-            "True cases caught": st.column_config.NumberColumn(format="percent"),
-            "Share flagged": st.column_config.NumberColumn(format="percent"),
+            "True cases caught": percent_column(),
+            "Share flagged": percent_column(),
         },
         alt=f"Recall and share flagged for each {group}",
     )
