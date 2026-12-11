@@ -26,7 +26,7 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 
 ## Swap in the real data (on the day)
 
-1. Upload the organisers' CSVs in the sidebar (**Upload CSVs**), or drop them in `data/raw/`, which is gitignored.
+1. Follow `docs/swap-in-checklist.md`.
 2. Check the **Data** page: are the column types right?
 3. On each page, pick the real columns. No code changes are needed to explore.
 4. Then specialise: rename pages, delete the ones that don't fit (each page is one file in `app_pages/`, listed in `streamlit_app.py`), and add the feature the brief asks for.
