@@ -93,8 +93,14 @@ def _split_types(X: pd.DataFrame) -> tuple[list[str], list[str]]:
 
 
 def _prepare(X: pd.DataFrame, categorical: list[str]) -> pd.DataFrame:
-    """Categorical columns as plain objects with np.nan for missing (what scikit-learn expects)."""
+    """Categorical columns as plain objects with np.nan for missing (what scikit-learn expects).
+
+    Infinite numbers become missing too, so one bad cell can't stop training.
+    """
     X = X.copy()
+    for c in X.columns:
+        if c not in categorical:
+            X[c] = X[c].replace([np.inf, -np.inf], np.nan)
     for c in categorical:
         col = X[c].astype(object)
         X[c] = col.where(pd.notna(col), np.nan).map(lambda v: v if v is np.nan else str(v))
@@ -156,6 +162,10 @@ def train_baselines(
             f"'{target}' needs at least 5 positive and 5 negative rows to train a model."
         )
 
+    blank = [c for c in X.columns if X[c].isna().all()]
+    if len(blank) == len(X.columns):
+        raise ModelError("The chosen columns are all blank. Pick columns that have values.")
+    X = X.drop(columns=blank)
     numeric, categorical = _split_types(X)
     X = _prepare(X, categorical)
     X_train, X_test, y_train, y_test = train_test_split(
@@ -169,7 +179,10 @@ def train_baselines(
     models, metrics, proba, names_out = {}, {}, {}, {}
     for name, est in estimators.items():
         pipe = Pipeline([("prep", _preprocessor(numeric, categorical)), ("model", est)])
-        pipe.fit(X_train, y_train)
+        try:
+            pipe.fit(X_train, y_train)
+        except ValueError as exc:  # odd data scikit-learn rejects: say so, don't crash
+            raise ModelError(f"Couldn't train on these columns: {exc}") from exc
         p = pipe.predict_proba(X_test)[:, 1]
         pred = (p >= 0.5).astype(int)
         models[name] = pipe
@@ -185,7 +198,7 @@ def train_baselines(
     return ModelRun(
         target=target,
         positive=positive,
-        features=list(features),
+        features=list(X.columns),  # blank columns were dropped
         models=models,
         metrics=metrics,
         X_test=X_test,

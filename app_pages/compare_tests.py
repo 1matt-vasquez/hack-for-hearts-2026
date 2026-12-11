@@ -3,7 +3,7 @@ import streamlit as st
 
 from app.core.data import positive_label_guess
 from app.core.insights import agreement
-from app.ui import column_select, columns_with, require_table, value_select, with_ci
+from app.ui import column_select, columns_with, positive_name, require_table, value_select, with_ci
 
 name, df = require_table()
 st.caption(
@@ -82,8 +82,8 @@ st.caption(f"Based on {result['n']:,} rows with both results. Ranges are 95% int
 st.subheader("Two-by-two table", anchor=False)
 table = pd.DataFrame(
     {
-        "": [f"Quick test: {pos_quick}", "Quick test: other"],
-        f"Reference: {pos_ref}": [result["tp"], result["fn"]],
+        "": [f"Quick test: {positive_name(pos_quick)}", "Quick test: other"],
+        f"Reference: {positive_name(pos_ref)}": [result["tp"], result["fn"]],
         "Reference: other": [result["fp"], result["tn"]],
     }
 )

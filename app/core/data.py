@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -94,8 +95,21 @@ def load_csv(source: bytes | str | Path | io.IOBase, name: str = "") -> pd.DataF
         raise DataLoadError(f"Couldn't read{label} as a table: {exc}") from exc
     if df.shape[1] == 0:
         raise DataLoadError(f"No columns found in{label}.")
-    df.columns = [str(c).strip() for c in df.columns]
+    df.columns = _unique_names([str(c).strip() for c in df.columns])
     return df
+
+
+def _unique_names(names: list[str]) -> list[str]:
+    """Headers that only differed by spaces would collide after stripping: number repeats."""
+    seen: dict[str, int] = {}
+    out = []
+    for name in names:
+        if name in seen:
+            seen[name] += 1
+            name = f"{name}.{seen[name]}"
+        seen.setdefault(name, 0)
+        out.append(name)
+    return out
 
 
 def load_sample_tables() -> dict[str, pd.DataFrame]:
@@ -106,6 +120,8 @@ def load_sample_tables() -> dict[str, pd.DataFrame]:
 def _norm(value: object) -> str | None:
     if value is None or (isinstance(value, float) and pd.isna(value)) or value is pd.NA:
         return None
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))  # 1.0 from a column with blanks reads as "1"
     text = str(value).strip()
     return text or None
 
@@ -113,15 +129,25 @@ def _norm(value: object) -> str | None:
 def to_binary(s: pd.Series, positive: str | None = None) -> pd.Series:
     """Map yes/no-like values to True/False (nullable). Blanks and unknown values become NA.
 
-    With `positive`, that exact value is True and every other non-blank value is False.
+    With `positive`, that exact value is True. In a yes/no column, other yes/no words are False
+    and anything else ("Pending", "Unknown") is NA; in any other column, every other value is
+    False (one value against the rest).
     """
+    texts = [_norm(v) for v in s.tolist()]
+    known = [t for t in texts if t is not None]
+    words = TRUE_WORDS | FALSE_WORDS
+    yes_no = bool(known) and sum(t.lower() in words for t in known) >= 0.9 * len(known)
     out = []
-    for value in s.tolist():
-        text = _norm(value)
+    for text in texts:
         if text is None:
             out.append(pd.NA)
         elif positive is not None:
-            out.append(text == str(positive).strip())
+            if text == str(positive).strip():
+                out.append(True)
+            elif yes_no and text.lower() not in words:
+                out.append(pd.NA)
+            else:
+                out.append(False)
         elif text.lower() in TRUE_WORDS:
             out.append(True)
         elif text.lower() in FALSE_WORDS:
@@ -131,20 +157,24 @@ def to_binary(s: pd.Series, positive: str | None = None) -> pd.Series:
     return pd.Series(pd.array(out, dtype="boolean"), index=s.index, name=s.name)
 
 
-def _distinct_labels(s: pd.Series) -> list[str]:
+def distinct_labels(s: pd.Series) -> list[str]:
     seen: dict[str, None] = {}
     for value in s.tolist():
         text = _norm(value)
         if text is not None:
-            if isinstance(value, float) and value.is_integer():
-                text = str(int(value))
             seen.setdefault(text, None)
     return list(seen)
 
 
+def is_yes_no(s: pd.Series) -> bool:
+    """True when at least 90% of the non-blank values are yes/no words (Positive, Y, 1, ...)."""
+    known = s.dropna()
+    return bool(len(known)) and to_binary(known).notna().mean() >= 0.9
+
+
 def positive_label_guess(s: pd.Series) -> str | None:
     """Guess which value means 'positive' in a yes/no-like column, or None if unclear."""
-    labels = _distinct_labels(s)
+    labels = distinct_labels(s)
     if not 1 <= len(labels) <= 3:
         return None
     positives = [label for label in labels if label.lower() in TRUE_WORDS]
@@ -168,6 +198,29 @@ def parse_dates(s: pd.Series) -> pd.Series:
     return out
 
 
+# Column-name words that mark an identifier. Person-level IDs (URN/MRN are Australian hospital
+# record numbers) are IDs even when they repeat across visits; a repeating site_id or clinic_id
+# is a usable category (a place), so other *_id columns need mostly-unique values.
+PERSON_WORDS = {"patient", "person", "client", "child", "pt", "subject", "participant", "case"}
+ID_WORDS = {"id", "uid", "uuid", "guid"}
+PERSON_ID_NAMES = {"urn", "mrn", "ur", "hrn", "ihi"}
+WEAK_ID_WORDS = {"no", "num", "number", "record", "encounter", "key", "ref"}
+
+
+def _name_tokens(name: str) -> set[str]:
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name.strip())  # patientId -> patient Id
+    return {t for t in re.split(r"[^a-z0-9]+", spaced.lower()) if t}
+
+
+def _id_by_name(name: str, unique_ratio: float) -> bool:
+    tokens = _name_tokens(name)
+    if tokens & PERSON_ID_NAMES or (tokens & ID_WORDS and tokens & PERSON_WORDS):
+        return True
+    if tokens & ID_WORDS and unique_ratio >= 0.5:
+        return True
+    return bool(tokens & WEAK_ID_WORDS) and unique_ratio >= 0.95
+
+
 def _infer_one(name: str, s: pd.Series) -> Role:
     non_null = s.dropna()
     if pd.api.types.is_string_dtype(s) or s.dtype == object:
@@ -183,6 +236,9 @@ def _infer_one(name: str, s: pd.Series) -> Role:
         return "longitude"
 
     n_unique = non_null.nunique()
+    unique_ratio = n_unique / len(non_null)
+    if _id_by_name(name, unique_ratio):
+        return "id"
     if pd.api.types.is_bool_dtype(s):
         return "binary"
     known = to_binary(non_null).notna().mean()
@@ -199,11 +255,7 @@ def _infer_one(name: str, s: pd.Series) -> Role:
         if looks_like_date and parse_dates(sample).notna().mean() >= 0.9:
             return "date"
 
-    unique_ratio = n_unique / len(non_null)
     if numeric:
-        is_int = pd.api.types.is_integer_dtype(s) or (non_null % 1 == 0).all()
-        if is_int and unique_ratio >= 0.95 and ("id" in lname.split("_") or lname.endswith("id")):
-            return "id"
         return "numeric"
 
     mean_len = non_null.astype(str).str.len().mean()

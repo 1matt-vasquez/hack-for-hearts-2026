@@ -143,3 +143,46 @@ def test_parse_dates_iso_and_australian():
 def test_load_sample_tables():
     tables = load_sample_tables()
     assert set(tables) == {"strep_a_tests", "patient_register"}
+
+
+# --- review fixes ---
+
+
+def test_to_binary_positive_matches_float_encoded_integers():
+    s = pd.Series([1.0, 0.0, np.nan, 1.0])
+    assert to_binary(s, positive="1").tolist() == [True, False, pd.NA, True]
+
+
+def test_to_binary_positive_leaves_unknowns_na_in_yes_no_columns():
+    s = pd.Series(["Positive"] * 10 + ["Negative"] * 9 + ["Pending"])
+    out = to_binary(s, positive="Positive")
+    assert out.iloc[-1] is pd.NA
+    assert out.iloc[:10].all() and not out.iloc[10:19].any()
+
+
+def test_to_binary_positive_is_one_vs_rest_for_categories():
+    s = pd.Series(["Mild", "Severe", "Moderate", "Severe"])
+    assert to_binary(s, positive="Severe").tolist() == [False, True, False, True]
+
+
+def test_load_csv_dedupes_headers_that_differ_by_spaces():
+    df = load_csv(b"site,result,result ,age\nA,Positive,Negative,3\n")
+    assert df.columns.is_unique
+    assert list(df.columns)[:2] == ["site", "result"]
+
+
+def test_infer_roles_flags_hospital_identifiers():
+    n = 60
+    df = pd.DataFrame(
+        {
+            "urn": range(1000, 1000 + n),
+            "mrn": range(5000, 5000 + n),
+            "encounter_no": range(n),
+            "patient_id": [f"P{i % 6}" for i in range(n)],  # repeats across visits
+            "paid": [1, 0] * (n // 2),  # ends in "id" but isn't one
+            "age": np.arange(n) % 40,
+        }
+    )
+    roles = infer_roles(df)
+    assert {roles[c] for c in ["urn", "mrn", "encounter_no", "patient_id"]} == {"id"}
+    assert roles["paid"] == "binary"

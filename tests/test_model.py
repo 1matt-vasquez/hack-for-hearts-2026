@@ -119,3 +119,20 @@ def test_fairness_table(register_run, tables):
     assert set(out["group"]) == set(group.unique())
     assert list(out.columns) == ["group", "n", "recall", "selection_rate"]
     assert out["recall"].dropna().between(0, 1).all()
+
+
+# --- review fixes ---
+
+
+def test_train_tolerates_infinite_values():
+    rng = np.random.default_rng(2)
+    df = pd.DataFrame({"x": rng.normal(size=120), "y": ["Yes", "No"] * 60})
+    df.loc[3, "x"] = np.inf
+    run = train_baselines(df, "y", ["x"])
+    assert run.metrics
+
+
+def test_train_all_blank_features_is_a_model_error():
+    df = pd.DataFrame({"blank": [np.nan] * 100, "y": ["Yes", "No"] * 50})
+    with pytest.raises(ModelError):
+        train_baselines(df, "y", ["blank"])

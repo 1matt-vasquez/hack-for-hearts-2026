@@ -90,3 +90,45 @@ def test_ask_without_key_falls_back():
     assert not at.exception
     replies = [m for m in at.chat_message if m.name == "assistant"]
     assert replies and "No API key set." in replies[-1].markdown[0].value
+
+
+# --- review fixes: the default "positive" choice must give the true rate ---
+
+
+def _upload(at: AppTest, name: str, data: bytes) -> None:
+    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
+    at.get_by_key("uploads").upload(name, data).run()
+
+
+def _overall_rate(at: AppTest) -> str:
+    return next(m.value for m in at.metric if m.label == "Overall positive rate")
+
+
+def test_mixed_yes_no_encodings_default_to_true_rate():
+    words = [
+        "Positive",
+        "Negative",
+        "POS",
+        "NEG",
+        "Y",
+        "N",
+        "yes",
+        "no",
+        "Detected",
+        "Not detected",
+    ]
+    rows = "\n".join(f"{'AB'[i % 2]},{words[i % 10]}" for i in range(200))
+    at = _app()
+    _upload(at, "mixed.csv", f"site,result\n{rows}\n".encode())
+    at.switch_page("app_pages/where_when.py").run()
+    assert not at.exception
+    assert _overall_rate(at) == "50%"
+
+
+def test_zero_one_outcome_with_blanks_defaults_to_true_rate():
+    rows = "\n".join(f"{'AB'[i % 2]},{[1, 0, 0, ''][i % 4]}" for i in range(120))
+    at = _app()
+    _upload(at, "binary.csv", f"site,result\n{rows}\n".encode())
+    at.switch_page("app_pages/where_when.py").run()
+    assert not at.exception
+    assert _overall_rate(at) == "33%"

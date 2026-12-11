@@ -11,7 +11,15 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from app.core.data import DataLoadError, Role, infer_roles, load_csv, load_sample_tables
+from app.core.data import (
+    DataLoadError,
+    Role,
+    distinct_labels,
+    infer_roles,
+    is_yes_no,
+    load_csv,
+    load_sample_tables,
+)
 
 SAMPLE = "Sample (synthetic)"
 UPLOAD = "Upload CSVs"
@@ -138,11 +146,33 @@ def column_select(
     return st.selectbox(label, options, index=index, key=key, help=help)
 
 
-def value_select(label: str, s: pd.Series, default: str | None, key: str) -> str:
-    """Pick which value of a column counts as 'positive'."""
-    values = sorted({str(v) for v in s.dropna().unique()})[:50]
-    index = values.index(default) if default in values else 0
-    return st.selectbox(label, values, index=index, key=key)
+AUTO = "Auto (yes/no words)"
+
+
+def value_select(label: str, s: pd.Series, default: str | None, key: str) -> str | None:
+    """Pick which value of a column counts as 'positive'. None means Auto.
+
+    Auto reads every yes/no spelling (Positive/POS/Y/yes/1/Detected...) and leaves anything
+    else blank, so it's the default for yes/no columns, where a single value would undercount.
+    """
+    values = sorted(distinct_labels(s))[:50]
+    options = ([AUTO] if is_yes_no(s) else []) + values
+    if not options:
+        options = [AUTO]
+    index = 0 if options[0] == AUTO else (options.index(default) if default in options else 0)
+    choice = st.selectbox(
+        label,
+        options,
+        index=index,
+        key=key,
+        help="Auto counts every yes/no spelling (Positive, POS, Y, yes, 1, Detected...) "
+        "and treats anything else, such as Pending, as blank.",
+    )
+    return None if choice == AUTO else choice
+
+
+def positive_name(choice: str | None) -> str:
+    return "positive" if choice is None else choice
 
 
 def pct(x: float | None) -> str:
