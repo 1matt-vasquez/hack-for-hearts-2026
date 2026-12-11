@@ -15,6 +15,8 @@ Answer in two or three sentences, then stop. If you don't know, say what you'd t
 8. **What did the people in the room tell you?** *[Quote from the health researchers today.]*
 
 ## Clinical and trial (Ray Mahoney)
+- Why skin sores, not just sore throats? *In remote communities Strep A skin sores (impetigo) are very common, and the national guideline says finding and treating skin infections may help reduce ARF. There's no TGA-approved point-of-care test for Strep A in skin sores yet, which is the gap SToPPING ARF is testing.*
+- How good is the quick test? *On throat swabs, published studies of the cobas Liat report sensitivity of about 96–98% and specificity of 93–99%. Skin-swab accuracy is what the trial is measuring now, so we treat it as unknown.* [see domain-brief §3]
 - How does this fit the SToPPING ARF point-of-care workflow? *[Where it sits: before/after the 15-minute test, at handover to the lab.]*
 - What happens with a false negative? *[Show the sensitivity and what the app does when the lab disagrees.]*
 - Who acts on a flag, and what do they do? *[The concrete action.]*

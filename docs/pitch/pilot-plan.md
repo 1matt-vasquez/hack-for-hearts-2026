@@ -3,7 +3,7 @@
 Evidence tags: [V] checked at source · [S] secondary · [E] our estimate. Sources are in `docs/research/domain-brief.md`. Re-check every grant date before quoting it.
 
 ## The problem
-[One paragraph from the brief: the user, the gap, why now. One AIHW number. The SToPPING ARF point-of-care context.]
+[One paragraph from the brief: the user, the gap, why now.] 12,236 people in Australia live with ARF or RHD, 81% of them First Nations people [V: AIHW, data to 31 Dec 2025]. Only 35% of First Nations people prescribed penicillin injections received at least 80% of doses in 2025 [V: AIHW]. The SToPPING ARF Skin Trial is testing a 15-minute point-of-care Strep A test on skin sores in remote clinics, a use with no TGA-approved test yet [V: UQ Poche Centre; Heart Foundation].
 
 ## What is built today
 - [Feature 1, running on the organisers' synthetic data]

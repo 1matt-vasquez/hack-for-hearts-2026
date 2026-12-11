@@ -11,7 +11,8 @@ before it becomes rheumatic heart disease."
 
 ▶ SLIDE 2 (WHY IT MATTERS) · STORY (0:10–0:35)
 • Strep A, from sore throats and skin sores → acute rheumatic fever → rheumatic heart disease
-• In Australia, almost all ARF and RHD is in Aboriginal and Torres Strait Islander communities  [AIHW figure, see domain-brief]
+• 12,236 people in Australia live with ARF or RHD; 81% are First Nations people. 684 new ARF
+  diagnoses in 2025, 93% of them First Nations, most often children aged 5–14  [AIHW, data to 31 Dec 2025]
 • Field teams now test for Strep A on the spot in 15 minutes (SToPPING ARF), but [the gap from the brief]
 
 ▶ SLIDE 3 (THE USER) · STORY (0:35–0:50)
