@@ -135,6 +135,11 @@ def test_parse_dates_mixed():
     assert out.notna().tolist() == [True, False, False, True]
 
 
+def test_parse_dates_iso_and_australian():
+    out = parse_dates(pd.Series(["2026-01-05", "05/01/2026", "5 Jan 2026"]))
+    assert [d.strftime("%Y-%m-%d") for d in out] == ["2026-01-05"] * 3
+
+
 def test_load_sample_tables():
     tables = load_sample_tables()
     assert set(tables) == {"strep_a_tests", "patient_register"}

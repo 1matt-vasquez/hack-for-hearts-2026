@@ -157,7 +157,15 @@ def parse_dates(s: pd.Series) -> pd.Series:
         return s
     if pd.api.types.is_numeric_dtype(s):
         return pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
-    return pd.to_datetime(s, errors="coerce", format="mixed", dayfirst=True)
+    text = s.astype("string").str.strip()
+    iso = text.str.match(r"^\d{4}-\d{1,2}-\d{1,2}", na=False)
+    out = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
+    if iso.any():
+        out[iso] = pd.to_datetime(text[iso].str[:10], errors="coerce", format="%Y-%m-%d")
+    rest = ~iso & text.notna()
+    if rest.any():
+        out[rest] = pd.to_datetime(text[rest], errors="coerce", format="mixed", dayfirst=True)
+    return out
 
 
 def _infer_one(name: str, s: pd.Series) -> Role:
