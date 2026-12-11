@@ -1,0 +1,18 @@
+# Backup host: Render free web service (Singapore is the closest region to Perth).
+# Render adds uv automatically because uv.lock is in the repo root, and reads
+# .python-version (3.12). Free services sleep after 15 minutes idle and take about a
+# minute to wake: open the URL a few minutes before demos.
+services:
+  - type: web
+    name: hack-for-hearts
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run --no-sync streamlit run streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    autoDeployTrigger: commit
+    envVars:
+      # Optional: only if the team gets an Anthropic API key. Set the value in the
+      # Render dashboard, never in this file.
+      - key: ANTHROPIC_API_KEY
+        sync: false
