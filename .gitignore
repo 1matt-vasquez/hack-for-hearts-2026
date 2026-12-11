@@ -30,3 +30,6 @@ artifacts/
 
 # macOS
 .DS_Store
+
+# Superpowers plan workspaces (scratch)
+.superpowers/

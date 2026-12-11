@@ -1,0 +1,140 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.core.data import (
+    DataLoadError,
+    infer_roles,
+    load_csv,
+    load_sample_tables,
+    parse_dates,
+    positive_label_guess,
+    profile,
+    to_binary,
+)
+
+
+def test_load_csv_odd_formats():
+    bom = "﻿a,b\n1,x\n2,y\n".encode()
+    semi = b"a;b;c\n1;2;3\n4;5;6\n"
+    latin = "name,town\nJos\xe9,Broome\nAnn,Derby\n".encode("latin-1")
+    tab = b"a\tb\n1\t2\n"
+    assert load_csv(bom).shape == (2, 2)
+    assert list(load_csv(bom).columns) == ["a", "b"]
+    assert load_csv(semi).shape == (2, 3)
+    assert load_csv(latin)["name"].iloc[0] == "José"
+    assert load_csv(tab).shape == (1, 2)
+    with pytest.raises(DataLoadError):
+        load_csv(b"\x00\x01\x02\xff\xfe")
+    with pytest.raises(DataLoadError):
+        load_csv(b"")
+
+
+def test_to_binary_variants():
+    s = pd.Series(
+        [
+            "Positive",
+            "Negative",
+            "POS",
+            "neg",
+            "Y",
+            "N",
+            "yes",
+            "No",
+            "1",
+            "0",
+            "True",
+            "false",
+            "Detected",
+            "Not detected",
+            "",
+            "pending",
+            None,
+        ]
+    )
+    expected = [
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        pd.NA,
+        pd.NA,
+        pd.NA,
+    ]
+    out = to_binary(s)
+    assert str(out.dtype) == "boolean"
+    assert out.tolist() == expected
+    assert to_binary(pd.Series([1, 0, 1])).tolist() == [True, False, True]
+
+
+def test_to_binary_custom_positive():
+    s = pd.Series(["High", "Low", "High", None])
+    assert to_binary(s, positive="High").tolist() == [True, False, True, pd.NA]
+
+
+def test_positive_label_guess():
+    assert positive_label_guess(pd.Series(["Negative", "Positive"])) == "Positive"
+    assert positive_label_guess(pd.Series(["No", "Yes", "No"])) == "Yes"
+    assert positive_label_guess(pd.Series([0, 1, 1])) == "1"
+    assert positive_label_guess(pd.Series(["red", "blue", "green"])) is None
+
+
+def test_infer_roles_basic():
+    roles = infer_roles(load_sample_tables()["strep_a_tests"])
+    assert roles["test_id"] == "id"
+    assert roles["test_date"] == "date"
+    assert roles["latitude"] == "latitude"
+    assert roles["longitude"] == "longitude"
+    assert roles["poc_result"] == "binary"
+    assert roles["lab_result"] == "binary"
+    assert roles["community"] == "category"
+    assert roles["age"] == "numeric"
+
+
+def test_infer_roles_id_and_text():
+    rng = np.random.default_rng(0)
+    words = ["sore", "healing", "red", "swollen", "family", "school", "clinic", "review"]
+    notes = [" ".join(rng.choice(words, 12)) + f" note {i}" for i in range(500)]
+    df = pd.DataFrame(
+        {"notes": notes, "empty": [np.nan] * 500, "row": range(500), "grp": ["a", "b"] * 250}
+    )
+    roles = infer_roles(df)
+    assert roles["notes"] == "text"
+    assert roles["empty"] == "empty"
+    assert roles["grp"] == "binary" or roles["grp"] == "category"
+
+
+def test_profile_empty_df():
+    p = profile(pd.DataFrame({"a": pd.Series(dtype=float)}))
+    assert p["rows"] == 0
+    assert p["cols"] == 1
+
+
+def test_profile_sample():
+    df = load_sample_tables()["strep_a_tests"]
+    p = profile(df)
+    assert p["rows"] == 2000
+    assert set(p["missing"].columns) == {"column", "missing", "pct"}
+    lab = p["missing"].set_index("column").loc["lab_result"]
+    assert lab["missing"] > 0
+
+
+def test_parse_dates_mixed():
+    s = pd.Series(["2026-01-05", "not a date", None, "2026-02-10"])
+    out = parse_dates(s)
+    assert out.notna().tolist() == [True, False, False, True]
+
+
+def test_load_sample_tables():
+    tables = load_sample_tables()
+    assert set(tables) == {"strep_a_tests", "patient_register"}
