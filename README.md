@@ -24,7 +24,7 @@ Our team's project for **Hack for Hearts** (AI Disrupt Summit 2026, Perth, 12 De
 
 `data/trial/` is the organisers' synthetic dataset, copied unchanged from [perth-ai/hack-for-hearts-data](https://github.com/perth-ai/hack-for-hearts-data) (commit `feca834`). Credit: **Hack for Hearts synthetic dataset, Interfuze**, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); see `data/trial/LICENSE` and `data/trial/README.md`. It is not real clinical or trial data and must not be used to compare, rank or describe real places.
 
-The **Where to look** map uses Mathew's zoomable map (`app/ausmap/`, from the `clinic-followup-app` branch; we added the slide-out insights panel), built with [Leaflet](https://leafletjs.com) (BSD-2, licence in `app/ausmap/assets/leaflet/`). Street tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, or Google Maps with a `GOOGLE_MAPS_API_KEY` that has the **Map Tiles API** on. Its outline of Australia comes from Natural Earth (public domain) and holds shapes only, no records.
+The **Where to look** map uses Mathew's zoomable map (`app/ausmap/`, from the `clinic-followup-app` branch; we added the slide-out insights panel), built with [Leaflet](https://leafletjs.com) (BSD-2, licence in `app/ausmap/assets/leaflet/`). Street tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; with no internet it shows the outline of Australia. Its outline of Australia comes from Natural Earth (public domain) and holds shapes only, no records.
 
 **This is the only data the app uses.** The sidebar loads all 19 tables from `data/trial/`, and every page reads them. There's no other sample and no upload.
 

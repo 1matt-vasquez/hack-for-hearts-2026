@@ -2,11 +2,9 @@
 rise next. Drawn on a bundled outline of Australia, so it works with no internet."""
 
 import math
-import os
 from typing import Any, cast
 
 import pandas as pd
-import requests
 import streamlit as st
 
 from app.ausmap import ausmap
@@ -29,24 +27,6 @@ if "trial_tests" not in tables:
         icon=":material/folder_open:",
     )
     st.stop()
-
-
-def _google_key() -> str | None:
-    """The Google Maps JavaScript API key from .streamlit/secrets.toml or the environment."""
-    try:
-        key = st.secrets.get("GOOGLE_MAPS_API_KEY")
-    except FileNotFoundError:
-        key = None
-    return key or os.environ.get("GOOGLE_MAPS_API_KEY") or None
-
-
-@st.cache_data(show_spinner=False, ttl=43200)
-def _google_tiles(key: str) -> dict | None:
-    """A Google Map Tiles session (lasts up to a day; we refresh twice a day), or None."""
-    try:
-        return ausmap.google_tiles(key)
-    except (requests.RequestException, KeyError, ValueError):
-        return None
 
 
 tests = tables["trial_tests"]
@@ -114,36 +94,21 @@ with st.sidebar:
         hp["clearly_above"] = hp["value"] > hp["usual"] + 2 * hp["usual"].clip(lower=1).map(
             math.sqrt
         )
-        hp["count"] = hp["value"].round(1)
+        hp["count"] = hp["value"].round(0)
         pairs = zip(hp["value"], hp["usual"], strict=True)
         if show == "rising":
             pts = hp.assign(weight=hp["above_usual"])
-            pts["label"] = [f"{v:.0f} positives (its usual: {u:.1f})" for v, u in pairs]
+            pts["label"] = [f"{v:.0f} positives (its usual: {u:.0f})" for v, u in pairs]
             legend_title = "Positives above its own usual"
             total_label = "Communities clearly above their own usual"
             total = f"{int(hp['clearly_above'].sum())}"
         else:
             pts = hp.assign(weight=hp["value"])
-            pts["label"] = [f"about {v:.1f} expected (its usual: {u:.1f})" for v, u in pairs]
+            pts["label"] = [f"about {v:.0f} expected (its usual: {u:.0f})" for v, u in pairs]
             legend_title = "Predicted positives"
             total_label = f"Predicted positives, {month_labels[month]}"
             total = f"{hp['value'].sum():,.0f}"
 
-    google_key = _google_key()
-    backgrounds = (["Google Maps"] if google_key else []) + ["Street map"]
-    background = st.segmented_control(
-        "Background",
-        backgrounds,
-        default=backgrounds[0],
-        required=True,
-        key="map_background",
-        help="Both need internet. With no connection the map shows the outline of Australia.",
-    )
-    if not google_key:
-        st.caption(
-            "Google Maps: add `GOOGLE_MAPS_API_KEY` (with the Map Tiles API on) to "
-            "`.streamlit/secrets.toml`."
-        )
     st.metric(total_label, total)
     st.markdown(f"**{legend_title}**")
     st.html(
@@ -168,12 +133,6 @@ with st.sidebar:
 
 
 predicted = show in ("rising", "predicted")
-tiles = _google_tiles(google_key) if background == "Google Maps" and google_key else None
-if background == "Google Maps" and google_key and tiles is None:
-    st.warning(
-        "Google refused the key (it needs the Map Tiles API), so the street map is shown.",
-        icon=":material/key_off:",
-    )
 st.iframe(
     heat_map_html(
         pts,
@@ -181,9 +140,8 @@ st.iframe(
         "value" if predicted else "count",
         legend_title,
         hide_small=not predicted,
-        decimals=1 if predicted else 0,
+        decimals=0,
         focus=focus,
-        tiles=tiles,
         insights=place_info,
         region_insights=region_info,
     ),
@@ -233,7 +191,7 @@ if show == "rising":
     else:
         st.dataframe(
             flagged[["community", "count", "usual"]]
-            .assign(usual=flagged["usual"].round(1))
+            .assign(usual=flagged["usual"].round(0).astype(int), count=flagged["count"].astype(int))
             .rename(
                 columns={
                     "community": "Community",

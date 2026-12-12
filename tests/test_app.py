@@ -326,25 +326,14 @@ def test_heat_map_find_a_community_renders():
     assert not at.exception, at.exception
 
 
-def test_heat_map_google_option_needs_a_key(monkeypatch):
-    import requests
-
-    import app.ausmap.ausmap as ausmap
-
-    def refuse(key):
-        raise requests.RequestException("fake: no network in tests")
-
-    monkeypatch.setattr(ausmap, "google_tiles", refuse)
+def test_heat_map_has_no_background_switch_and_whole_number_predictions():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
-    assert "Google Maps" not in at.segmented_control(key="map_background").options
-    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key-not-real")
-    at = _app()
-    at.switch_page("app_pages/heat_map.py").run()
-    assert "Google Maps" in at.segmented_control(key="map_background").options
-    at.segmented_control(key="map_background").set_value("Google Maps").run()
+    assert not any(sc.key == "map_background" for sc in at.segmented_control)
+    at.radio(key="map_show").set_value("predicted").run()
     assert not at.exception, at.exception
-    assert any("Map Tiles API" in w.value for w in at.warning)  # fell back to the street map
+    total = next(m.value for m in at.metric if m.label.startswith("Predicted positives"))
+    assert "." not in total
 
 
 def test_heat_map_prediction_panel_and_group_check():
