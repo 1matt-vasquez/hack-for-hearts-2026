@@ -4,7 +4,7 @@ Our team's project for **Hack for Hearts** (AI Disrupt Summit 2026, Perth, 12 De
 
 ## Hand-in
 
-- **Live demo:** https://hack-for-hearts-strep-a.streamlit.app (Streamlit Community Cloud; the first visit to *Where to look* takes about half a minute while the prediction trains).
+- **Live demo:** https://hack-for-hearts-strep-a.streamlit.app/?embed=true (Streamlit Community Cloud; the `?embed=true` version hides Streamlit's own buttons. The first visit to *Where to look* after a restart takes about half a minute while the prediction trains).
 
 - **What it does, in one line:** shows a health service where Strep A testing is happening, what it finds and how fast positives are treated; checks whether point-of-care testing and other programs made a difference; flags data that needs a second look and places rising above their own usual; and lets clinics record tests offline and sync later.
 - **Who it's for:**
