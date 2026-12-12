@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any, cast
 
@@ -84,6 +85,77 @@ def _heat_png(points: pd.DataFrame) -> str:
 @st.cache_data(show_spinner=False, ttl=60)
 def _online() -> bool:
     return is_online()
+
+
+def _google_key() -> str | None:
+    """The Google Maps JavaScript API key from .streamlit/secrets.toml or the environment."""
+    try:
+        key = st.secrets.get("GOOGLE_MAPS_API_KEY")
+    except FileNotFoundError:
+        key = None
+    return key or os.environ.get("GOOGLE_MAPS_API_KEY") or None
+
+
+GOOGLE_STYLE = [
+    {"featureType": "poi", "stylers": [{"visibility": "off"}]},
+    {"featureType": "transit", "stylers": [{"visibility": "off"}]},
+    {"featureType": "road", "elementType": "labels", "stylers": [{"visibility": "off"}]},
+    {"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#ffffff"}]},
+    {"featureType": "road.local", "stylers": [{"visibility": "off"}]},
+    {"featureType": "administrative.land_parcel", "stylers": [{"visibility": "off"}]},
+    {"featureType": "landscape", "stylers": [{"color": "#f4f2ee"}]},
+    {"featureType": "water", "stylers": [{"color": "#dde6ea"}]},
+    {
+        "featureType": "administrative.province",
+        "elementType": "geometry.stroke",
+        "stylers": [{"color": "#b8a48f"}, {"weight": 1}],
+    },
+]
+
+
+def _google_map_html(key: str, heat_png: str, points: pd.DataFrame) -> str:
+    """A simplified Google map with our heat image laid over Australia and a dot per community.
+    Text from the data is passed as JSON and shown with textContent, never as HTML."""
+    west, south, east, north = BOUNDS
+    data = json.dumps(points.to_dict("records"))
+    return f"""<!doctype html><html><head><meta charset="utf-8">
+<style>html,body,#map{{height:100%;margin:0}} .tip{{font:13px system-ui,sans-serif}}</style>
+</head><body><div id="map"></div><script>
+const HEAT = {json.dumps(heat_png)};
+const POINTS = {data};
+const STYLE = {json.dumps(GOOGLE_STYLE)};
+function init() {{
+  const map = new google.maps.Map(document.getElementById("map"), {{
+    center: {{lat: -26.0, lng: 134.0}}, zoom: 4, styles: STYLE,
+    disableDefaultUI: true, zoomControl: true, gestureHandling: "cooperative"
+  }});
+  new google.maps.GroundOverlay(HEAT,
+    {{north: {north}, south: {south}, east: {east}, west: {west}}},
+    {{opacity: 0.95, clickable: false}}).setMap(map);
+  const info = new google.maps.InfoWindow();
+  for (const p of POINTS) {{
+    const m = new google.maps.Marker({{
+      position: {{lat: p.lat, lng: p.lon}}, map,
+      icon: {{path: google.maps.SymbolPath.CIRCLE, scale: 4, fillColor: "#23282d",
+              fillOpacity: 0.9, strokeColor: "#ffffff", strokeWeight: 1}}
+    }});
+    m.addListener("mouseover", () => {{
+      const box = document.createElement("div"); box.className = "tip";
+      const name = document.createElement("b"); name.textContent = p.community;
+      const line = document.createElement("div"); line.textContent = p.label;
+      box.append(name, line); info.setContent(box); info.open({{map, anchor: m}});
+    }});
+    m.addListener("mouseout", () => info.close());
+  }}
+}}
+window.gm_authFailure = () => {{
+  document.getElementById("map").textContent =
+    "Google Maps refused the API key. Check the Maps JavaScript API is enabled and the key "
+    + "allows this address.";
+}};
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key={key}&callback=init&v=weekly">
+</script></body></html>"""
 
 
 @st.cache_data(show_spinner="Building the map...")
@@ -176,20 +248,36 @@ with left:
         "opacity:0.75'><span>Fewer</span><span>More</span></div>"
     )
     st.caption("Each dot is an invented community. Point at a dot to see its count.")
-    street = (
-        st.segmented_control(
-            "Background",
-            ["Street map", "Outline (offline)"],
-            default="Street map" if _online() else "Outline (offline)",
-            required=True,
-            key="map_background",
-            help="The street map needs internet. The outline is built in and always works.",
-        )
-        == "Street map"
+    google_key = _google_key()
+    backgrounds = (["Google Maps"] if google_key else []) + ["Street map", "Outline (offline)"]
+    background = st.segmented_control(
+        "Background",
+        backgrounds,
+        default=backgrounds[0] if _online() else "Outline (offline)",
+        required=True,
+        key="map_background",
+        help="Google Maps and the street map need internet. The outline is built in and always "
+        "works.",
     )
+    street = background == "Street map"
+    if not google_key:
+        st.caption(
+            "Google Maps: add `GOOGLE_MAPS_API_KEY` to `.streamlit/secrets.toml` to switch it on."
+        )
     st.metric(total_label, total)
 
 with right:
+    if background == "Google Maps" and google_key:
+        st.iframe(
+            _google_map_html(
+                google_key,
+                _heat_png(pts[["lon", "lat", "weight"]]),
+                pts[["community", "label", "lat", "lon"]],
+            ),
+            height=600,
+            alt=f"Google map of Australia showing {legend_title.lower()} around the invented "
+            "trial communities, as a heat overlay with a dot for each community",
+        )
     ocean = [{"polygon": [[105, -47], [160, -47], [160, -7], [105, -7]]}]
     backdrop = [
         pdk.Layer(
@@ -232,18 +320,19 @@ with right:
             pickable=True,
         ),
     ]
-    st.pydeck_chart(
-        pdk.Deck(
-            layers=layers,
-            initial_view_state=pdk.ViewState(latitude=-26.0, longitude=134.0, zoom=3.35),
-            map_provider="carto" if street else None,
-            map_style="light" if street else None,
-            tooltip={"text": "{community}\n{label}"},
-        ),
-        height=600,
-        alt=f"Map of Australia with state borders showing {legend_title.lower()} around the "
-        "invented trial communities, as a heat layer with a dot for each community",
-    )
+    if background != "Google Maps":
+        st.pydeck_chart(
+            pdk.Deck(
+                layers=layers,
+                initial_view_state=pdk.ViewState(latitude=-26.0, longitude=134.0, zoom=3.35),
+                map_provider="carto" if street else None,
+                map_style="light" if street else None,
+                tooltip={"text": "{community}\n{label}"},
+            ),
+            height=600,
+            alt=f"Map of Australia with state borders showing {legend_title.lower()} around the "
+            "invented trial communities, as a heat layer with a dot for each community",
+        )
 
 st.info(
     "**This map shows synthetic data.** The communities are invented. More colour means more "

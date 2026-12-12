@@ -322,3 +322,15 @@ def test_heat_map_outline_background_renders():
     at.switch_page("app_pages/heat_map.py").run()
     at.segmented_control(key="map_background").set_value("Outline (offline)").run()
     assert not at.exception, at.exception
+
+
+def test_heat_map_google_option_needs_a_key(monkeypatch):
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    assert "Google Maps" not in at.segmented_control(key="map_background").options
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key-not-real")
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    assert "Google Maps" in at.segmented_control(key="map_background").options
+    at.segmented_control(key="map_background").set_value("Google Maps").run()
+    assert not at.exception, at.exception
