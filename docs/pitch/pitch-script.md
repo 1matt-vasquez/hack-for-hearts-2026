@@ -69,7 +69,7 @@ Answer in one or two sentences, then stop. The driver takes data and tech questi
 | **Who controls the data?** | The community-controlled health service. Offline records sync to their own server, and the app only compares a place with its own history. |
 | **Is it clinically safe?** | It doesn't diagnose, triage or score anyone. It shows a health service where to look, and clinicians decide treatment as they do now. |
 | **How sure are you about the 34 points?** | The 95% range is 28 to 39, from re-sampling whole communities, over 28 months. It's synthetic data, so the size is illustrative; the method is the point. |
-| **How good is the prediction?** | We hid recent months and predicted them: it's off by about 1.5 positives a month, about 2% better than a seasonal average. That's why we call it a nudge, not a forecast. |
+| **What model do you use, and how good is it?** | It learns from each community's past months to guess its positive tests for the next three months. On months it hadn't seen, it's off by about one and a half tests, a little better than the usual for that time of year, so it's a nudge to look, not a forecast. |
 | **Why not rank the hotspots?** | The ground rules, and communities own their data. We show each place against its own usual, by name, and a person decides what it means. |
 | **Does it add work for a clinic?** | No new data entry. It reads what the analysers and clinics already record; the offline form is only for places with no signal. |
 | **Where's the AI?** | The prediction is a machine-learning model trained only on community-level monthly counts, never on people. The chat on **Ask (demo)** has pre-written answers filled with live numbers: not live AI, on purpose, so it works offline and nothing leaves the laptop. |

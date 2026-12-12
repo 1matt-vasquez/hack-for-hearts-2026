@@ -11,10 +11,11 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
 ## The 10 most likely: learn these first
 
 1. **What predictive model are you using?**
-   A gradient-boosted tree model (scikit-learn's HistGradientBoosting) with a Poisson loss, because we're predicting small counts: positive Strep A tests per community per month. It predicts 1, 2 and 3 months ahead, one model for each, and only sees what was known before the month it predicts.
+   It learns from each community's past months to guess how many positive Strep A tests it will have in each of the next three months. It looks at things like the wet season, school holidays, and what's happening in nearby communities.
+   *If a data person wants the name:* gradient-boosted trees (scikit-learn), set up for small counts.
 
 2. **How accurate is it?**
-   We hid recent months and predicted them. It misses by about 1.4 positives per community per month, against 1.5 for a seasonal average and 1.6 for last year's average. Most communities only have 2 or 3 positives a month, so that's why we call it a nudge to look, not a forecast.
+   We tested it on months it hadn't seen. For each community, it's usually off by about one and a half positive tests a month, which is a little better than just using the usual for that time of year. That's why we call it a nudge to look, not a forecast.
 
 3. **Who controls the data?**
    The community-controlled health service. Offline records sync to their own server, the app only compares a place with its own history, and nothing is sent to an outside AI.
@@ -32,7 +33,7 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
    The regional RHD team and clinic managers, at their regular review. They'd check the 13 untreated positives against clinic records and call the clinics that went quiet.
 
 8. **Where's the AI?**
-   The prediction is machine learning, trained only on community-level monthly counts, never on people. The chat on **Ask (demo)** has pre-written answers filled with live numbers. It's not live AI on purpose, so it works offline and nothing leaves the laptop.
+   The prediction is machine learning. It learns only from monthly totals for each community, never from information about people. The chat on **Ask (demo)** has pre-written answers filled with live numbers. It's not live AI on purpose, so it works offline and nothing leaves the laptop.
 
 9. **What did you learn from the experts today?**
    The trial team told us there's no way to see where Strep A is coming next, which is why we built **Where to look**. We didn't speak to community members today, and a pilot would start with them.
@@ -44,42 +45,37 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
 
 ## The prediction model (Alex Jenkins will push here)
 
-**What features does it use?**
-We tested 13 groups of features (31 in all) and kept the 7 groups that made predictions better:
-- the community's own past positives
-- community size, remoteness and share of children
-- the calendar: wet season, school and public holidays
-- positives in nearby communities (within 300 km) and the rest of the region
-- tests done and the positive rate
-- untreated positives and follow-up
-- recent skin infections and antibiotics
+Keep these answers in plain words. Only use the technical terms in *italics* if the judge uses them first.
 
-**Which features didn't help?**
-Point-of-care status, how people were found (screening or outreach), skin-sore detail, data quality, people staying away from home, and the region's rheumatic fever register numbers. We tested them, and they didn't make predictions better, so we left them out.
+**What does it look at?**
+Seven things about each community: how many positives it had in past months, its size and how remote it is, the time of year (wet season and holidays), what's happening in nearby communities, how much testing it's doing, how many positives went untreated, and recent skin infections. Never anything about a person.
 
-**How did you choose the features?**
-Forward selection. We started from the community's own past positives, added whichever group lowered the miss the most, and stopped when nothing helped.
+**How did you pick those seven?**
+We tried 13 kinds of information and kept only the ones that made the guesses better. We added them one at a time and stopped when nothing else helped.
+*Technical: forward selection over 13 feature groups (31 features); 7 groups kept.*
 
-**Isn't that over-fitted? You chose features on the same months you tested on.**
-Yes, that's a fair hit: choosing features on the same hidden months makes the score a little optimistic. Across 13 sets of hidden months (1,677 predictions), it beat the seasonal method by only 2% (1.49 against 1.52). With real data we'd choose features on one period and report on a later one.
+**What did you leave out, and why?**
+We tried six more kinds of information, like how people were found for testing and data quality, but they didn't make the guesses better. We didn't use rainfall because the communities are invented, so we couldn't match them to real weather. We didn't use housing because that's real data about real places, which the rules don't allow.
 
-**What about leakage?**
-A model for "3 months ahead" only sees features from 3 months before the month it predicts. The only thing it knows about the target month is the calendar, which is known in advance.
+**Isn't your accuracy a bit too good to be true?**
+Probably a little, yes: we picked what it looks at using the same months we tested it on. Tested more widely, it's only about 2% better than the usual for the time of year (off by 1.49 against 1.52). With real data, we'd test it on months it has never seen in any way.
 
-**Why gradient boosting and not something fancier, like a neural network or an LSTM?**
-There are 43 communities and about 3 years of months, which is too little data for deep learning. Boosted trees with a Poisson loss suit small counts, and we kept the model shallow (depth 3) so it can't memorise.
+**Could it cheat by seeing the future?**
+No. When it guesses three months ahead, it only sees what was known three months earlier. The one thing it knows about the future month is the calendar.
 
-**What if the model is worse than a simple method?**
-The app checks that every time it loads. If the model doesn't beat both the seasonal method and last year's average, the map uses the seasonal method instead.
+**Why not something fancier, like a neural network?**
+There are only 43 communities and three years of data, which is too little for that. A simpler model is easier to check and less likely to fool itself.
+*Technical: gradient-boosted trees with a Poisson loss, depth 3, one model for each month ahead.*
 
-**What's the seasonal method?**
-It takes each community's own level over its last 12 months, with the season taken out, times how busy that calendar month is across all trial communities. It's simple enough for a person to check by hand.
+**What if the model gets worse?**
+The app checks every time it starts. If the model isn't better than the simple usual-for-the-time-of-year guess, the map uses the simple guess instead.
 
-**Why didn't you use rainfall, housing or ceremony seasons?**
-The communities are invented, so real weather can't be attached honestly. Housing crowding is real data about real places, which the ground rules rule out. Ceremony seasons need the communities' own input.
+**What's that simple guess?**
+Each community's own normal level over the last year, adjusted for how busy that month usually is (the wet season is busier). Anyone can check it by hand.
 
 **How do you decide a place is "rising above its own usual"?**
-Its usual is the average of its last 12 months. It's flagged when this month's positives are more than its usual plus 2 × √usual, which is more than chance would explain for small counts. In November 2025, three communities were above their usual.
+We compare this month with the same community's own average over the last year. It's only flagged when the jump is bigger than normal ups and downs would explain. In November 2025, three communities were.
+*Technical: flagged when positives > usual + 2 × √usual.*
 
 ---
 
