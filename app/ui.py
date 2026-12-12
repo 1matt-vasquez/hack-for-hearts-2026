@@ -24,6 +24,7 @@ from app.core.data import (
     load_folder_tables,
     load_sample_tables,
 )
+from app.core.trial import count_duplicate_hl7, is_trial, trial_tests
 
 TRIAL = "Trial data"
 SAMPLE = "Sample (synthetic)"
@@ -46,10 +47,21 @@ def data_dir() -> Path:
 def _folder_tables(folder: str, stamp: float) -> dict[str, pd.DataFrame]:
     del stamp  # only part of the cache key, so edited files reload
     tables = load_folder_tables(Path(folder))
-    return dict(sorted(tables.items(), key=lambda kv: -len(kv[1])))  # largest first
+    tables = dict(sorted(tables.items(), key=lambda kv: -len(kv[1])))  # largest first
+    if is_trial(tables):  # the organisers' trial: one joined row per test comes first
+        tables = {"trial_tests": trial_tests(tables), **tables}
+    return tables
 
 
-def _folder_stamp(folder: Path) -> float:
+@st.cache_data(show_spinner=False, max_entries=4)
+def trial_hl7_counts(folder: str, stamp: float) -> tuple[int, int] | None:
+    """(messages, duplicates) in the analyser's HL7 file, if the data folder has one."""
+    del stamp
+    path = next(Path(folder).rglob("gas_poct_hl7_messages.txt"), None)
+    return count_duplicate_hl7(path) if path else None
+
+
+def folder_stamp(folder: Path) -> float:
     return max((p.stat().st_mtime for p in folder.rglob("*.csv")), default=0.0)
 
 
@@ -76,7 +88,7 @@ def sidebar_data_picker() -> None:
         tables: dict[str, pd.DataFrame] = {}
         if source == TRIAL:
             try:
-                tables = _folder_tables(str(folder), _folder_stamp(folder))
+                tables = _folder_tables(str(folder), folder_stamp(folder))
             except DataLoadError as exc:
                 st.error(str(exc), title=f"Couldn't read the data in {folder}")
         elif source == UPLOAD:
@@ -276,6 +288,44 @@ def line_chart(df: pd.DataFrame, x: str, y: str, alt: str, percent: bool = False
             "xAxis": {"type": "time"},
             "yAxis": {"type": "value", "axisLabel": {"formatter": fmt}},
             "series": [{"type": "line", "encode": {"x": x, "y": y}, "showSymbol": True}],
+        },
+        alt=alt,
+    )
+
+
+def series_chart(
+    df: pd.DataFrame,
+    x: str,
+    y: str,
+    series: str,
+    alt: str,
+    kind: str = "line",
+    stack: bool = False,
+    percent: bool = False,
+    fmt: str | None = None,
+) -> None:
+    """One line or bar per value of `series`, over a time `x`. Gaps stay gaps."""
+    fmt = fmt or ("percent" if percent else "%,d")
+    wide = df.pivot_table(index=x, columns=series, values=y, aggfunc="first").reset_index()
+    names = [c for c in wide.columns if c != x]
+    st.echarts_chart(
+        {
+            "tooltip": {"trigger": "axis", "valueFormatter": fmt},
+            "legend": {"top": 0},
+            "grid": {"containLabel": True, "left": 8, "right": 16, "top": 36},
+            "dataset": {"source": wide},
+            "xAxis": {"type": "time"},
+            "yAxis": {"type": "value", "axisLabel": {"formatter": fmt}},
+            "series": [
+                {
+                    "type": kind,
+                    "name": str(n),
+                    "encode": {"x": x, "y": n},
+                    **({"stack": "total"} if stack else {}),
+                    **({"showSymbol": True, "connectNulls": False} if kind == "line" else {}),
+                }
+                for n in names
+            ],
         },
         alt=alt,
     )

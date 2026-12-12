@@ -5,10 +5,10 @@ async page => {
   await page.locator('input[type="file"]').setInputFiles({
     name: 'clinic_tests.csv', mimeType: 'text/csv', buffer: Buffer.from(csv),
   });
+  // The sidebar's active-table picker shows the new table, whatever page is open.
   await page.getByText('clinic_tests').first().waitFor({ timeout: 30000 });
-  await page.getByText('Table clinic_tests').first().waitFor({ timeout: 30000 });
-  // Back to the sample data for the rest of the run.
-  await page.getByRole('radio').filter({ hasText: 'Sample (synthetic)' }).click();
+  // Back to the first data source (Trial data when present, else the sample).
+  await page.getByRole('radio').first().click();
   await page.waitForTimeout(1500);
   return 'upload ok';
 }

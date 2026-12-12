@@ -7,6 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 ENTRY = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 PAGES = {
+    "app_pages/dashboard.py": "Clinic dashboard",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
@@ -163,3 +164,80 @@ def test_trial_data_folder_loads_by_default(tmp_path, monkeypatch):
     for page in PAGES:
         at.switch_page(page).run()
         assert not at.exception, f"{page}: {at.exception}"
+
+
+def _write_tiny_trial(folder: Path) -> None:
+    """A made-up trial in the organisers' shape: 2 communities, 60 tests over 6 months."""
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(5)
+    n = 60
+    visits = pd.DataFrame(
+        {
+            "visit_id": [f"V{i}" for i in range(n)],
+            "community_id": rng.choice(["C1", "C2"], n),
+            "visit_date": pd.date_range("2025-01-01", periods=n, freq="3D").strftime("%Y-%m-%d"),
+        }
+    )
+    pos = rng.random(n) < 0.4
+    tests = pd.DataFrame(
+        {
+            "test_id": [f"T{i}" for i in range(n)],
+            "visit_id": visits["visit_id"],
+            "test_type": rng.choice(["PoCT", "Laboratory culture"], n),
+            "collected_according_to_protocol": "Yes",
+            "result_1": np.where(pos, "Strep A detected", "Strep A not detected"),
+            "result_2_if_repeat": None,
+            "result_turnaround_hours": 0.7,
+            "lab_culture_result": None,
+        }
+    )
+    treatment = pd.DataFrame(
+        {
+            "visit_id": visits["visit_id"],
+            "treated_for_gas_skin_infection": np.where(pos, "Yes", "No"),
+            "days_to_treatment": np.where(pos, 0, np.nan),
+        }
+    )
+    communities = pd.DataFrame(
+        {
+            "community_id": ["C1", "C2"],
+            "community_name": ["Alpha", "Bravo"],
+            "region_id": ["R01", "R02"],
+            "poct_start_date": ["2025-02-01", None],
+        }
+    )
+    for name, df in {
+        "gas_visits": visits,
+        "gas_tests": tests,
+        "gas_treatment": treatment,
+        "communities": communities,
+    }.items():
+        df.to_csv(folder / f"{name}.csv", index=False)
+
+
+def test_dashboard_on_trial_data(tmp_path, monkeypatch):
+    _write_tiny_trial(tmp_path)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    at = _app()
+    assert (
+        at.session_state["active_table"] == "trial_tests"
+        or at.selectbox(key="active_table").options[0] == "trial_tests"
+    )
+    at.switch_page("app_pages/dashboard.py").run()
+    assert not at.exception, at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert "Synthetic data" in text and "tests" in text
+    labels = [m.label for m in at.metric]
+    assert "Positive rate" in labels and "Positives treated same day" in labels
+    at.segmented_control(key="dash_level").set_value("Community").run()
+    at.selectbox(key="dash_community").select("Alpha").run()
+    assert not at.exception, at.exception
+
+
+def test_dashboard_without_trial_data_explains():
+    at = _app()
+    at.switch_page("app_pages/dashboard.py").run()
+    assert not at.exception
+    assert any("trial data" in i.value for i in at.info)
