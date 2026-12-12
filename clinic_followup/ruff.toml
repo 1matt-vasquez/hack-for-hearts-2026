@@ -1,0 +1,5 @@
+# This folder uses longer lines than the main app
+line-length = 180
+
+[lint]
+select = ["F"]

@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#1F7A72"
+backgroundColor = "#FBF6EE"
+secondaryBackgroundColor = "#F3E7D5"
+textColor = "#2E2420"
+borderColor = "#E3D3BC"
+baseRadius = "0.75rem"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+maxUploadSize = 50
+# Only this laptop can open the app. Remove this line to share it on the network.
+address = "localhost"
