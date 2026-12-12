@@ -1,17 +1,15 @@
 from types import SimpleNamespace
 
-from app.core.data import load_sample_tables
 from app.core.llm import ask_claude, build_summary, get_api_key
 from app.core.model import suggest_features, train_baselines
 
 
-def test_summary_has_no_rows():
-    tables = load_sample_tables()
+def test_summary_has_no_rows(trial_tables):
+    tables = {k: trial_tables[k] for k in ("gas_tests", "communities")}
     summary = build_summary(tables, max_chars=6000)
-    strep = tables["strep_a_tests"]
-    assert "strep_a_tests" in summary
-    assert "2000 rows" in summary
-    assert strep["test_id"].iloc[0] not in summary
+    assert "gas_tests" in summary
+    assert "11509 rows" in summary
+    assert tables["gas_tests"]["test_id"].iloc[0] not in summary
     assert len(summary) <= 6000
 
 
@@ -22,8 +20,8 @@ def test_summary_includes_model_metrics(generic_table):
     assert "ROC AUC" in summary
 
 
-def test_summary_truncates():
-    summary = build_summary(load_sample_tables(), max_chars=300)
+def test_summary_truncates(trial_tables):
+    summary = build_summary({"gas_tests": trial_tables["gas_tests"]}, max_chars=300)
     assert len(summary) <= 300
 
 

@@ -2,12 +2,9 @@
 
 import streamlit as st
 
-from app.ui import data_dir, sidebar_data_picker
+from app.ui import sidebar_data_picker
 
 st.set_page_config(layout="wide", page_icon=":material/favorite:")
-
-folder = data_dir()
-has_trial = folder.is_dir() and any(folder.rglob("*.csv"))
 
 page = st.navigation(
     [
@@ -15,7 +12,7 @@ page = st.navigation(
             "app_pages/dashboard.py",
             title="Clinic dashboard",
             icon=":material/monitor_heart:",
-            default=has_trial,
+            default=True,
             help="Tests, positive rate and time to treatment each month, for a region or one "
             "community, with a plain-English read-out and the data problems shown openly.",
         ),
@@ -37,7 +34,6 @@ page = st.navigation(
             "app_pages/data.py",
             title="Data",
             icon=":material/table_view:",
-            default=not has_trial,
             help="Load the sample or your own CSVs and see their shape, column types, "
             "missing values and quick charts. Works with any columns.",
         ),

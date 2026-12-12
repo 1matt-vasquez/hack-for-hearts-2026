@@ -10,7 +10,7 @@ A reusable Streamlit base for the **Hack for Hearts** hackathon (AI Disrupt Summ
 
 `data/trial/` is the organisers' synthetic dataset, copied unchanged from [perth-ai/hack-for-hearts-data](https://github.com/perth-ai/hack-for-hearts-data) (commit `feca834`). Credit: **Hack for Hearts synthetic dataset, Interfuze**, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); see `data/trial/LICENSE` and `data/trial/README.md`. It is not real clinical or trial data and must not be used to compare, rank or describe real places.
 
-`data/sample/` holds our own small mock tables from before the data was released (made by `scripts/make_mock_data.py`). The other pages work with **any CSV**: you pick the columns.
+**This is the only data the app uses.** The sidebar loads all 19 tables from `data/trial/`, and every page reads them. There's no other sample and no upload.
 
 ## Run it
 
@@ -23,7 +23,7 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 
 | Page | What it does |
 |---|---|
-| **Data** | Load the sample or upload one or more CSVs. Shows shape, inferred column types, missing values and a chart for any column. |
+| **Data** | Any of the organisers' tables (pick it in the sidebar): shape, inferred column types, missing values and a chart for any column. |
 | **Where & when** | Tests and results by place and over time, for the health service. Places are listed by name and never ranked or flagged; places with few results show only their test count. Shows a map when there are latitude/longitude columns. |
 | **Compare tests** | A quick test against a reference test: sensitivity, specificity, PPV, NPV and agreement, with 95% intervals, overall and by group. |
 | **Ask** | A row-free summary of the data you can paste into Claude. With `ANTHROPIC_API_KEY` set, it becomes a live chat. |
@@ -66,7 +66,7 @@ streamlit_app.py      entry point: navigation + sidebar data picker
 app_pages/            one file per page
 app/core/             logic with no Streamlit imports (data, insights, llm; model.py has no page)
 app/ui.py             shared Streamlit pieces (picker, banners, charts)
-scripts/              mock data generator, browser smoke test
+scripts/              browser smoke test
 tests/                pytest + AppTest
 docs/                 research, pitch templates, rubric, day plan
 ```

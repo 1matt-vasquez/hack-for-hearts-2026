@@ -6,7 +6,6 @@ from app.core.data import (
     DataLoadError,
     infer_roles,
     load_csv,
-    load_sample_tables,
     parse_dates,
     positive_label_guess,
     profile,
@@ -89,16 +88,17 @@ def test_positive_label_guess():
     assert positive_label_guess(pd.Series(["red", "blue", "green"])) is None
 
 
-def test_infer_roles_basic():
-    roles = infer_roles(load_sample_tables()["strep_a_tests"])
-    assert roles["test_id"] == "id"
-    assert roles["test_date"] == "date"
-    assert roles["latitude"] == "latitude"
-    assert roles["longitude"] == "longitude"
-    assert roles["poc_result"] == "binary"
-    assert roles["lab_result"] == "binary"
-    assert roles["community"] == "category"
-    assert roles["age"] == "numeric"
+def test_infer_roles_basic(trial_tables):
+    tests = infer_roles(trial_tables["gas_tests"])
+    assert tests["test_id"] == "id"
+    assert tests["sample_collection_date"] == "date"
+    assert tests["lab_culture_result"] == "binary"
+    assert tests["result_1"] == "category"
+    assert tests["result_turnaround_hours"] == "numeric"
+    places = infer_roles(trial_tables["communities"])
+    assert places["lat"] == "latitude"
+    assert places["lon"] == "longitude"
+    assert places["region_id"] == "category"
 
 
 def test_infer_roles_id_and_text():
@@ -120,12 +120,11 @@ def test_profile_empty_df():
     assert p["cols"] == 1
 
 
-def test_profile_sample():
-    df = load_sample_tables()["strep_a_tests"]
-    p = profile(df)
-    assert p["rows"] == 2000
+def test_profile_trial_tests(trial_tables):
+    p = profile(trial_tables["gas_tests"])
+    assert p["rows"] == 11509
     assert set(p["missing"].columns) == {"column", "missing", "pct"}
-    lab = p["missing"].set_index("column").loc["lab_result"]
+    lab = p["missing"].set_index("column").loc["lab_culture_result"]
     assert lab["missing"] > 0
 
 
@@ -140,9 +139,9 @@ def test_parse_dates_iso_and_australian():
     assert [d.strftime("%Y-%m-%d") for d in out] == ["2026-01-05"] * 3
 
 
-def test_load_sample_tables():
-    tables = load_sample_tables()
-    assert set(tables) == {"strep_a_tests"}
+def test_trial_folder_has_every_table(trial_tables):
+    assert len(trial_tables) == 20
+    assert {"gas_tests", "gas_visits", "communities", "arf_episodes"} <= set(trial_tables)
 
 
 # --- review fixes ---

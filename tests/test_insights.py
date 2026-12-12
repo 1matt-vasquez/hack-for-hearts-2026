@@ -1,13 +1,12 @@
 import pandas as pd
 import pytest
 
-from app.core.data import load_sample_tables
 from app.core.insights import agreement, rate_by_group, trend, wilson
 
 
 @pytest.fixture(scope="module")
-def strep():
-    return load_sample_tables()["strep_a_tests"]
+def strep(trial_joined):
+    return trial_joined
 
 
 def test_wilson_known():
@@ -44,9 +43,12 @@ def test_agreement_zero_denominator():
     assert out["specificity"][0] == pytest.approx(0.5)
 
 
-def test_agreement_skips_blanks(strep):
-    out = agreement(strep, "poc_result", "lab_result")
-    assert out["n"] == strep["lab_result"].notna().sum()
+def test_agreement_skips_blanks(trial_tables):
+    poct = trial_tables["gas_tests"].query("test_type == 'PoCT'")
+    detected = "Strep A detected"
+    out = agreement(poct, "result_1", "lab_culture_result", detected, detected)
+    assert out["n"] == poct["lab_culture_result"].notna().sum()
+    assert out["sensitivity"][0] > 0.9
 
 
 def test_rate_by_group_hides_small_numbers():
@@ -61,7 +63,7 @@ def test_rate_by_group_hides_small_numbers():
 
 def test_rate_by_group_is_alphabetical_not_ranked(strep):
     """Ground rule: no scoring or ranking of communities. Places come back in name order."""
-    rates = rate_by_group(strep, "community", "lab_result")
+    rates = rate_by_group(strep, "community", "result")
     assert list(rates["group"]) == sorted(rates["group"])
     assert "flagged" not in rates.columns
 
@@ -73,14 +75,14 @@ def test_rate_by_group_custom_positive():
 
 
 def test_trend_monthly(strep):
-    out = trend(strep, "test_date", "lab_result")
+    out = trend(strep, "visit_date", "result")
     assert list(out.columns) == ["period", "n", "positives", "rate"]
-    assert len(out) == 12
-    assert out["n"].sum() == strep["lab_result"].notna().sum()
+    assert len(out) == 36  # Jan 2023 to Dec 2025
+    assert out["n"].sum() == strep["result"].notna().sum()
 
 
 def test_trend_none_without_dates(strep):
-    assert trend(strep, None, "lab_result") is None
+    assert trend(strep, None, "result") is None
     bad = pd.DataFrame({"d": ["soon", "later"], "o": ["Yes", "No"]})
     assert trend(bad, "d", "o") is None
 

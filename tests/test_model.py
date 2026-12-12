@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.core.data import load_sample_tables
 from app.core.model import (
     ModelError,
     confusion_at,
@@ -13,11 +12,6 @@ from app.core.model import (
     suggest_features,
     train_baselines,
 )
-
-
-@pytest.fixture(scope="module")
-def tables():
-    return load_sample_tables()
 
 
 @pytest.fixture(scope="module")
@@ -33,11 +27,11 @@ def test_train_on_generic_table(generic_run):
         assert set(m) >= {"roc_auc", "recall", "precision", "accuracy", "n_test"}
 
 
-def test_train_on_strep(tables):
-    df = tables["strep_a_tests"]
-    feats = suggest_features(df, "lab_result")
-    assert "poc_result" in feats
-    run = train_baselines(df, "lab_result", feats, positive="Positive")
+def test_train_on_trial_tests(trial_joined):
+    df = trial_joined
+    feats = suggest_features(df, "result")
+    assert "test_type" in feats
+    run = train_baselines(df, "result", feats, positive="Positive")
     assert run.metrics["Gradient boosting"]["n_test"] > 400
     assert run.y_test.isin([0, 1]).all()
 
@@ -69,11 +63,11 @@ def test_train_rejects_degenerate():
         train_baselines(pd.DataFrame({"y": ["Yes", "No"] * 50}), "y", [])
 
 
-def test_suggest_features_excludes_ids(tables):
-    feats = suggest_features(tables["strep_a_tests"], "lab_result")
+def test_suggest_features_excludes_ids(trial_joined):
+    feats = suggest_features(trial_joined, "result")
     assert "test_id" not in feats
-    assert "lab_result" not in feats
-    assert "test_date" not in feats
+    assert "result" not in feats
+    assert "visit_date" not in feats
     assert "record_id" not in suggest_features(
         pd.DataFrame({"record_id": [f"R{i}" for i in range(80)], "y": ["Yes", "No"] * 40}), "y"
     )

@@ -20,26 +20,16 @@ from app.core.data import (
     distinct_labels,
     infer_roles,
     is_yes_no,
-    load_csv,
     load_folder_tables,
-    load_sample_tables,
 )
 from app.core.trial import count_duplicate_hl7, is_trial, trial_tests
 
-TRIAL = "Trial data"
-SAMPLE = "Sample (synthetic)"
-UPLOAD = "Upload CSVs"
 DISCLAIMER = "Decision support on synthetic data, not a diagnosis."
-
-
-@st.cache_data(show_spinner=False)
-def _sample_tables() -> dict[str, pd.DataFrame]:
-    tables = load_sample_tables()
-    return dict(sorted(tables.items(), key=lambda kv: -len(kv[1])))  # largest first
+SOURCE = "github.com/perth-ai/hack-for-hearts-data"
 
 
 def data_dir() -> Path:
-    """Folder holding the organisers' CSVs: $DATA_DIR, else data/raw."""
+    """Folder holding the organisers' CSVs: data/trial (or $DATA_DIR, which tests use)."""
     return Path(os.environ.get("DATA_DIR") or DEFAULT_DATA_DIR)
 
 
@@ -66,54 +56,37 @@ def folder_stamp(folder: Path) -> float:
 
 
 @st.cache_data(show_spinner=False, max_entries=20)
-def _parse_upload(raw: bytes, name: str) -> pd.DataFrame:
-    return load_csv(raw, name)
-
-
-@st.cache_data(show_spinner=False, max_entries=20)
 def cached_roles(df: pd.DataFrame) -> dict[str, Role]:
     return infer_roles(df)
 
 
 def sidebar_data_picker() -> None:
-    """Choose sample or uploaded tables and the active table. Stores them in session state."""
+    """Load the organisers' dataset and choose the active table. Stores both in session state.
+
+    The app uses only the organisers' synthetic dataset from GitHub (copied into data/trial).
+    """
     with st.sidebar:
         st.subheader("Data", anchor=False)
         folder = data_dir()
-        has_trial = folder.is_dir() and any(folder.rglob("*.csv"))
-        options = [TRIAL, SAMPLE, UPLOAD] if has_trial else [SAMPLE, UPLOAD]
-        source = st.segmented_control(
-            "Data source", options, default=options[0], required=True, key="data_source"
-        )
         tables: dict[str, pd.DataFrame] = {}
-        if source == TRIAL:
+        if folder.is_dir():
             try:
                 tables = _folder_tables(str(folder), folder_stamp(folder))
             except DataLoadError as exc:
                 st.error(str(exc), title=f"Couldn't read the data in {folder}")
-        elif source == UPLOAD:
-            files = st.file_uploader(
-                "CSV files",
-                type=["csv", "txt"],
-                accept_multiple_files=True,
-                key="uploads",
-                help="Any columns work. Files stay in this browser session.",
+        if not tables:
+            st.error(
+                f"No data found in `{folder}`. It should hold the organisers' dataset from "
+                f"{SOURCE}.",
+                title="Data missing",
             )
-            for f in files or []:
-                name = f.name.rsplit(".", 1)[0]
-                try:
-                    tables[name] = _parse_upload(f.getvalue(), f.name)
-                except DataLoadError as exc:
-                    st.error(str(exc), title=f"Couldn't read {f.name}")
-            if not tables:
-                st.info("Upload one or more CSV files to start.")
-        else:
-            tables = _sample_tables()
-
         st.session_state["tables"] = tables
         if tables:
             st.selectbox("Active table", list(tables), key="active_table")
-        st.caption("Synthetic data only. Never upload real patient data to a hosted demo.")
+        st.caption(
+            f"The organisers' synthetic dataset ({SOURCE}). Every record is made up by a "
+            "script: no real people."
+        )
 
 
 def active_table() -> tuple[str, pd.DataFrame] | None:
@@ -130,18 +103,14 @@ def require_table() -> tuple[str, pd.DataFrame]:
     """The active table, or stop the page with a friendly prompt."""
     picked = active_table()
     if picked is None:
-        st.info("Choose the sample data or upload a CSV in the sidebar.", icon=":material/upload:")
+        st.info("The organisers' dataset is missing: see the sidebar.", icon=":material/info:")
         st.stop()
-    source = st.session_state.get("data_source")
-    if source == TRIAL:
-        st.caption(":material/science: The organisers' synthetic trial data. It is made up.")
-    elif source != UPLOAD:
-        synthetic_banner()
+    synthetic_banner()
     return picked
 
 
 def synthetic_banner() -> None:
-    st.caption(":material/science: Showing the bundled synthetic sample data. It is made up.")
+    st.caption(":material/science: The organisers' synthetic dataset. It is made up.")
 
 
 def disclaimer() -> None:

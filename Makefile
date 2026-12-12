@@ -1,5 +1,5 @@
 # One-command shortcuts. `make` alone lists them.
-.PHONY: help setup run test lint check smoke video data skills
+.PHONY: help setup run test lint check smoke video skills
 
 help:
 	@echo "make setup   install everything (Python 3.12 + deps + Streamlit skills)"
@@ -8,7 +8,6 @@ help:
 	@echo "make check   lint + types + tests"
 	@echo "make smoke   real-browser smoke test, desktop + phone"
 	@echo "make video   smoke test + record artifacts/demo.webm"
-	@echo "make data    regenerate the synthetic sample CSVs"
 
 setup:
 	uv sync
@@ -32,6 +31,3 @@ smoke:
 
 video:
 	VIDEO=1 scripts/smoke.sh
-
-data:
-	uv run python scripts/make_mock_data.py

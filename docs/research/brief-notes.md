@@ -45,7 +45,7 @@ Silver's "flag communities going quiet" means data quality judged against each c
 - **11:30 data out.** Repo: `https://github.com/perth-ai/hack-for-hearts-data`. It's a template repo, cloned at 11:30 and copied unchanged into `data/trial/` of our team repo (lucathebazooka/hack-for-hearts-2026, public).
 - **Every team works in its own PUBLIC GitHub repo,** made with "Use this template".
   - Paste its address on the hub's Team tab, and push little and often: the projector shows commit counts.
-  - `scripts/into_team_repo.sh <team repo>` copies our app in. It leaves out docs/, secrets and caches.
+  - Our team repo is lucathebazooka/hack-for-hearts-2026 itself (public), with the data in `data/trial/`.
 - Book 10 minutes with the trial domain specialist on the hub's Help tab, 11:30–14:30, one booking per team.
 - Mentors cover: data (odd values, joins, rates, the HL7 file), AI and code, and design and demo.
 - Specialists cover: health context, and cultural safety (framing, language, data sovereignty).
@@ -66,7 +66,7 @@ Silver's "flag communities going quiet" means data quality judged against each c
 - Made by Interfuze. Licence: CC BY-NC 4.0, credit "Hack for Hearts synthetic dataset, Interfuze".
 - Region labels are neutral and community and clinic names are invented. "Do not use it to compare, rank or describe real places."
 - Contents: 19 CSVs, `data_dictionary.csv`, and the HL7 file with its guide (`README_POCT_HL7.md`).
-- **The app loads all 20 tables in about 2 seconds:** sidebar → Trial data. It reads `data/trial/` by default, then `data/raw/`, or `$DATA_DIR`.
+- **The app loads all 20 tables in about 2 seconds,** from `data/trial/` only. There's no mock sample and no upload.
 
 | Area | Tables (rows) |
 |---|---|

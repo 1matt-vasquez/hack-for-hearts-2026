@@ -17,8 +17,7 @@ uv run pytest                                  # all tests
 uv run pytest tests/test_model.py::test_reasons_for_row   # one test
 uv run ruff check . && uv run ruff format .    # lint + format (line length 100)
 uv run ty check app app_pages streamlit_app.py scripts    # type check
-uv run python scripts/make_mock_data.py        # regenerate data/sample/*.csv (fixed seeds)
-scripts/smoke.sh                               # Playwright CLI: every page, desktop + phone, upload, train
+scripts/smoke.sh                               # Playwright CLI: every page, desktop + phone
 VIDEO=1 scripts/smoke.sh                       # also record artifacts/demo.webm
 ```
 
@@ -38,7 +37,7 @@ To check a change in the real running app without a browser, use Streamlit's age
   - `llm.py`: `build_summary()` produces a row-free text summary. `ask_claude()` uses `claude-opus-5-5` with server-side fallbacks. With no key it returns a fixed fallback string. Only the summary is ever sent to Claude.
 - **`app/ui.py`:** shared Streamlit presentation: sidebar data picker, role-based column pickers (`column_select(..., prefer=, avoid=)`), banners, and ECharts helpers.
 - **`streamlit_app.py`:** entry point. It calls `st.navigation` with top nav over `app_pages/*.py`, runs the sidebar data picker, and renders the shared page title. Pages must not call `st.title` themselves.
-- **Shared state:** `st.session_state["tables"]` (dict of name to DataFrame) and `["active_table"]` are set by the sidebar every run. `["model_run"]` and `["model_signature"]` hold the last trained `ModelRun`. Sample tables open largest-first.
+- **Shared state:** `st.session_state["tables"]` (dict of name to DataFrame) and `["active_table"]` are set by the sidebar every run. `["model_run"]` and `["model_signature"]` hold the last trained `ModelRun`. The tables are the organisers' dataset in `data/trial/`, with the joined `trial_tests` first, then the rest largest-first.
 - **Adding or removing a page:** add or delete a file in `app_pages/` and its `st.Page` entry in `streamlit_app.py`. Then update `PAGES` in `tests/test_app.py` and `PAGES` in `scripts/smoke.sh`.
 
 ## Rules for this repo
@@ -49,8 +48,8 @@ To check a change in the real running app without a browser, use Streamlit's age
   - Data belongs to communities (Indigenous Data Sovereignty, CARE).
   - Be kind and inclusive.
 
-- Keep page logic schema-agnostic. Never hard-code sample-data column names in `app_pages/` or `app/core/`. Use roles and `prefer=` hints instead.
-- Synthetic data only. Fake places are `Community 01`–`Community 12`; never use real community names. The organisers' synthetic trial data is committed in `data/trial/` (CC BY-NC 4.0, credit Interfuze) and loads by default; `data/raw/` is a gitignored local fallback.
+- Keep page logic schema-agnostic. Generic pages (Data, Where & when, Compare tests, Ask) use roles and `prefer=` hints, never column names. Trial-specific logic lives in `app/core/trial.py` and `app/core/silver.py`.
+- **Use only the organisers' dataset** (github.com/perth-ai/hack-for-hearts-data), committed unchanged in `data/trial/` (CC BY-NC 4.0, credit Interfuze). No mock sample, no uploads. `DATA_DIR` overrides the folder, for tests only. Tests use the real data through the `trial_tables` / `trial_joined` fixtures.
 - Any view that shows a model output shows `ui.disclaimer()` ("Decision support on synthetic data, not a diagnosis.").
 - The app must work with no API key and poor connectivity:
   - System fonts only.

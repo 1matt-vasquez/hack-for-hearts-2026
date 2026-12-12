@@ -1,4 +1,4 @@
-"""Shared fixtures. Every table here is made up in code (synthetic only)."""
+"""Shared fixtures: the organisers' synthetic dataset, plus small made-up tables."""
 
 import numpy as np
 import pandas as pd
@@ -24,7 +24,16 @@ def generic_table() -> pd.DataFrame:
     return df
 
 
-@pytest.fixture(autouse=True)
-def no_trial_data(tmp_path_factory, monkeypatch):
-    """Tests use the bundled sample, whatever is in data/raw. A test can set DATA_DIR itself."""
-    monkeypatch.setenv("DATA_DIR", str(tmp_path_factory.mktemp("no_trial_data")))
+@pytest.fixture(scope="session")
+def trial_tables() -> dict[str, pd.DataFrame]:
+    """The organisers' dataset as committed in data/trial (the only data the app uses)."""
+    from app.core.data import DEFAULT_DATA_DIR, load_folder_tables
+
+    return load_folder_tables(DEFAULT_DATA_DIR)
+
+
+@pytest.fixture(scope="session")
+def trial_joined(trial_tables) -> pd.DataFrame:
+    from app.core.trial import trial_tests
+
+    return trial_tests(trial_tables)

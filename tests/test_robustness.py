@@ -1,4 +1,4 @@
-"""Throw awkward CSVs at every page: the real data on the day is unknown, so nothing may crash."""
+"""Awkward CSVs and table switching on every page: nothing may crash."""
 
 from pathlib import Path
 
@@ -70,11 +70,11 @@ def no_api_key(monkeypatch):
 
 
 @pytest.mark.parametrize("name", list(ODD_TABLES))
-def test_every_page_survives_odd_csv(name):
+def test_every_page_survives_odd_csv(name, tmp_path, monkeypatch):
+    (tmp_path / f"{name}.csv").write_bytes(ODD_TABLES[name])
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = AppTest.from_file(ENTRY, default_timeout=60)
     at.run()
-    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
-    at.get_by_key("uploads").upload(f"{name}.csv", ODD_TABLES[name]).run()
     assert not at.exception, at.exception
     for page in PAGES:
         at.switch_page(page).run()
@@ -87,12 +87,8 @@ def test_switching_tables_keeps_pages_alive():
     at.run()
     at.switch_page("app_pages/where_when.py").run()
     at.switch_page("app_pages/compare_tests.py").run()
-    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
-    other = b"clinic,when,outcome\n" + b"".join(
-        f"C{i % 3},2026-0{1 + i % 9}-01,{'Yes' if i % 4 else 'No'}\n".encode() for i in range(60)
-    )
-    at.get_by_key("uploads").upload("other.csv", other).run()
-    assert at.selectbox(key="active_table").value == "other"
-    for page in PAGES:
-        at.switch_page(page).run()
-        assert not at.exception, f"{page}: {at.exception}"
+    for table in ("gas_tests", "communities", "arf_episodes"):
+        at.selectbox(key="active_table").select(table).run()
+        for page in PAGES:
+            at.switch_page(page).run()
+            assert not at.exception, f"{table} / {page}: {at.exception}"

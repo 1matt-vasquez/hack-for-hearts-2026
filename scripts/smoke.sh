@@ -49,7 +49,6 @@ echo "Desktop pass ($URL)"
 for p in "${PAGES[@]}"; do
   "${PW[@]}" goto "$URL/$p" >/dev/null
   run_js check_page.js
-  if [[ "$p" == "" ]]; then run_js upload.js; fi
   "${PW[@]}" screenshot --full-page --filename="$OUT/desktop-${p:-data}.png" >/dev/null
 done
 

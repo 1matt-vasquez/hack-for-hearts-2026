@@ -13,8 +13,8 @@ dist/
 .env.*
 .streamlit/secrets.toml
 
-# Local copies of data stay out of git. The organisers' synthetic trial data is committed in
-# data/trial/ (as a template copy would have it); the mock sample is in data/sample/.
+# Stray local data copies stay out of git. The organisers' dataset, the only data the app
+# uses, is committed in data/trial/.
 data/raw/
 
 # Streamlit agent skills (environment-specific symlinks into .venv)

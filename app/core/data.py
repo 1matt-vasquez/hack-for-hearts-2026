@@ -15,12 +15,9 @@ Role = Literal[
 ]
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLE_DIR = ROOT / "data" / "sample"
-# The organisers' synthetic trial data, committed in data/trial (CC BY-NC 4.0, Interfuze).
-# Falls back to data/raw (gitignored); set DATA_DIR to use any other folder.
-DEFAULT_DATA_DIR = (
-    ROOT / "data" / "trial" if (ROOT / "data" / "trial").is_dir() else ROOT / "data" / "raw"
-)
+# The organisers' synthetic dataset (github.com/perth-ai/hack-for-hearts-data), copied
+# unchanged into data/trial (CC BY-NC 4.0, credit Interfuze). The only data the app uses.
+DEFAULT_DATA_DIR = ROOT / "data" / "trial"
 
 TRUE_WORDS = {
     "positive",
@@ -116,11 +113,6 @@ def _unique_names(names: list[str]) -> list[str]:
         seen.setdefault(name, 0)
         out.append(name)
     return out
-
-
-def load_sample_tables() -> dict[str, pd.DataFrame]:
-    """The bundled synthetic sample tables, keyed by file stem."""
-    return {p.stem: load_csv(p, p.name) for p in sorted(SAMPLE_DIR.glob("*.csv"))}
 
 
 def load_folder_tables(folder: Path) -> dict[str, pd.DataFrame]:

@@ -3,16 +3,13 @@
 Work top to bottom. Each step names the file to change. The base runs on any CSV without code changes, so steps 1–4 need no coding.
 
 ## 1. Load and look (no code, about 10 minutes)
-- [ ] Done 12 Dec: the organisers' data is in `data/trial/` (committed, credited), and the app loads it by default.
-- [ ] `make run`, then in the sidebar choose **Upload CSVs** and add every file.
+- [x] Done 12 Dec: the organisers' data is in `data/trial/` (committed, credited). It's the only data the app uses: no mock sample, no uploads.
 - [ ] **Data** page, each table: row count, column types (the "Type" column), missing values. Note anything typed wrong. For example, a date read as text, or a yes/no read as a category.
 - [ ] **Ask** page: copy the summary into Claude Code and ask "What questions can this data answer for a field team?"
 - [ ] Fill in `docs/research/brief-notes.md`: brief wording, data sets, user, demo sentence.
 
-## 2. Make the real data the default (5 minutes)
-- [ ] If the organisers allow it, copy the synthetic CSVs into `data/sample/` (delete or keep the mock ones). `app/core/data.py:load_sample_tables()` loads every `*.csv` there, largest first.
-- [ ] If not allowed in the repo, keep using **Upload CSVs**. Say so in the demo.
-- [ ] Update `data/sample/README.md`.
+## 2. Make the real data the default
+- [x] Done: `app/core/data.py` `DEFAULT_DATA_DIR` is `data/trial/`, and the mock sample is deleted.
 
 ## 3. Fix any wrong column types (only if step 1 found some)
 - [ ] `app/core/data.py`:

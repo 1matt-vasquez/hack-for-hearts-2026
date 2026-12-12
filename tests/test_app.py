@@ -34,10 +34,9 @@ def _titles(at: AppTest) -> list[str]:
     return [t.value for t in at.title]
 
 
-def test_home_is_data_page():
+def test_home_is_clinic_dashboard():
     at = _app()
-    assert "Data" in _titles(at)
-    assert at.dataframe  # the sample table preview
+    assert "Clinic dashboard" in _titles(at)
 
 
 @pytest.mark.parametrize("path,title", PAGES.items())
@@ -48,13 +47,14 @@ def test_every_page_renders(path, title):
     assert title in _titles(at)
 
 
-def test_upload_csv_becomes_active_table():
+def test_sidebar_uses_only_the_organisers_data():
     at = _app()
-    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
-    csv = b"site;date;result\nA;2026-01-02;Positive\nB;2026-01-03;Negative\n"
-    at.get_by_key("uploads").upload("clinic_tests.csv", csv).run()
-    assert not at.exception
-    assert at.selectbox(key="active_table").value == "clinic_tests"
+    assert not at.sidebar.segmented_control  # no sample or upload choice
+    assert not at.get("file_uploader")
+    options = at.selectbox(key="active_table").options
+    assert options[0] == "trial_tests"
+    assert {"gas_tests", "gas_visits", "communities"} <= set(options)
+    assert any("perth-ai/hack-for-hearts-data" in c.value for c in at.sidebar.caption)
 
 
 def test_where_when_lists_places_by_name_without_ranking():
@@ -75,7 +75,9 @@ def test_where_when_hides_small_numbers():
     at.number_input(key="ww_min_n").set_value(1000).run()
     assert not at.exception
     places = at.dataframe[0].value
-    assert places["Positive"].isna().all() and places["Rate"].isna().all()
+    small = places["Results"] < 1000
+    assert small.any()
+    assert places.loc[small, "Positive"].isna().all() and places.loc[small, "Rate"].isna().all()
     assert places["Results"].notna().all()
 
 
@@ -86,6 +88,7 @@ def test_no_page_triages_people():
 
 def test_compare_tests_shows_sensitivity():
     at = _app()
+    at.selectbox(key="active_table").select("gas_tests").run()
     at.switch_page("app_pages/compare_tests.py").run()
     assert not at.exception
     labels = [m.label for m in at.metric]
@@ -105,16 +108,23 @@ def test_ask_without_key_falls_back():
 # --- review fixes: the default "positive" choice must give the true rate ---
 
 
-def _upload(at: AppTest, name: str, data: bytes) -> None:
-    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
-    at.get_by_key("uploads").upload(name, data).run()
+@pytest.fixture
+def app_with_csv(tmp_path, monkeypatch):
+    """The app reading one made-up CSV (as if it were the data folder)."""
+
+    def make(name: str, data: bytes) -> AppTest:
+        (tmp_path / name).write_bytes(data)
+        monkeypatch.setenv("DATA_DIR", str(tmp_path))
+        return _app()
+
+    return make
 
 
 def _overall_rate(at: AppTest) -> str:
     return next(m.value for m in at.metric if m.label == "Overall positive rate")
 
 
-def test_mixed_yes_no_encodings_default_to_true_rate():
+def test_mixed_yes_no_encodings_default_to_true_rate(app_with_csv):
     words = [
         "Positive",
         "Negative",
@@ -128,40 +138,36 @@ def test_mixed_yes_no_encodings_default_to_true_rate():
         "Not detected",
     ]
     rows = "\n".join(f"{'AB'[i % 2]},{words[i % 10]}" for i in range(200))
-    at = _app()
-    _upload(at, "mixed.csv", f"site,result\n{rows}\n".encode())
+    at = app_with_csv("mixed.csv", f"site,result\n{rows}\n".encode())
     at.switch_page("app_pages/where_when.py").run()
     assert not at.exception
     assert _overall_rate(at) == "50%"
 
 
-def test_zero_one_outcome_with_blanks_defaults_to_true_rate():
+def test_zero_one_outcome_with_blanks_defaults_to_true_rate(app_with_csv):
     rows = "\n".join(f"{'AB'[i % 2]},{[1, 0, 0, ''][i % 4]}" for i in range(120))
-    at = _app()
-    _upload(at, "binary.csv", f"site,result\n{rows}\n".encode())
+    at = app_with_csv("binary.csv", f"site,result\n{rows}\n".encode())
     at.switch_page("app_pages/where_when.py").run()
     assert not at.exception
     assert _overall_rate(at) == "33%"
 
 
-def test_where_when_explains_unreadable_dates():
+def test_where_when_explains_unreadable_dates(app_with_csv):
     # A real date column, but 60% blank: too few dates to draw a trend.
     when = [f"2026-01-{i % 28 + 1:02d}" if i % 5 < 2 else "" for i in range(40)]
     rows = "\n".join(f"{'AB'[i % 2]},{when[i]},{['Yes', 'No'][i % 2]}" for i in range(40))
-    at = _app()
-    _upload(at, "dates.csv", f"site,when,result\n{rows}\n".encode())
+    at = app_with_csv("dates.csv", f"site,when,result\n{rows}\n".encode())
     at.switch_page("app_pages/where_when.py").run()
     assert not at.exception
     infos = " ".join(i.value for i in at.info)
     assert "couldn't read" in infos.lower() and "when" in infos
 
 
-def test_trial_data_folder_loads_by_default(tmp_path, monkeypatch):
+def test_data_folder_loads_any_tables(tmp_path, monkeypatch):
     (tmp_path / "gas_visits.csv").write_text("visit_id,community_id\nV1,C1\nV2,C2\nV3,C1\n")
     (tmp_path / "communities.csv").write_text("community_id,region\nC1,North\nC2,South\n")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = _app()
-    assert at.segmented_control(key="data_source").value == "Trial data"
     assert at.selectbox(key="active_table").options == ["gas_visits", "communities"]
     for page in PAGES:
         at.switch_page(page).run()
@@ -238,7 +244,8 @@ def test_dashboard_on_trial_data(tmp_path, monkeypatch):
     assert not at.exception, at.exception
 
 
-def test_dashboard_without_trial_data_explains():
+def test_dashboard_without_trial_data_explains(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = _app()
     at.switch_page("app_pages/dashboard.py").run()
     assert not at.exception
@@ -254,7 +261,8 @@ def test_silver_pages_on_tiny_trial(tmp_path, monkeypatch, page):
     assert not at.exception, at.exception
 
 
-def test_silver_pages_explain_without_trial_data():
+def test_silver_pages_explain_without_trial_data(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = _app()
     for page in ("app_pages/impact.py", "app_pages/data_checks.py"):
         at.switch_page(page).run()
