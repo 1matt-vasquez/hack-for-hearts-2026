@@ -6,7 +6,7 @@
 
 **Before you go up:**
 - The app is running and open on **Clinic dashboard**, with **All communities** selected in the sidebar (the numbers below are for all communities).
-- Open **Did it work?** and **Heat map** once beforehand, so they've loaded and nothing spins on stage.
+- Open **Impact: testing & programs** and **Where to look** once beforehand, so they've loaded and nothing spins on stage.
 - One person speaks, one drives. The driver moves on the speaker's cue words (in **bold**).
 - Every number below is on screen when you say it, and all of them come from the organisers' synthetic data.
 
@@ -30,15 +30,15 @@
 
 > This is **Monday morning** for a regional team. Last month: 332 tests, 45% positive, 61% treated the same day, and 13 positives not treated, to check against clinic records.
 
-**Did it work? (1:00–1:25).** Driver opens it on **"worth it"**. Point at the four numbers, then the chart's jump at "Testing starts".
+**Impact: testing & programs (1:00–1:25).** Driver opens it on **"worth it"**. Point at the four numbers, then the chart's jump at "Testing starts".
 
 > Is point-of-care testing **worth it**? We compare communities that had it with ones that didn't have it yet, in the same months. Same-day treatment goes up 34 points. Positives never treated drop from 13 in 100 to 7. Rheumatic fever? Too few cases to tell, and we say so.
 
-**Heat map (1:25–1:50).** Driver opens it on **"next"**, picks **Rising above its own usual**, then **Predicted, next 3 months** on **"prediction"**.
+**Where to look (1:25–1:50).** Driver opens it on **"next"**, picks **Rising above its own usual**, then **Predicted, next 3 months** on **"prediction"**.
 
 > The trial team told us they can't see where Strep A is coming **next**. This map compares each community only with its own usual, never with each other. The three-month **prediction** beats a seasonal average, but only slightly, so it's a nudge to look, not a forecast.
 
-## 4. Close (1:50–2:00) · stay on the heat map
+## 4. Close (1:50–2:00) · stay on the map
 
 > The regional team reviews every flag with the clinic, and clinicians decide treatment. All of this is synthetic data. Next, we want to pilot it with one community-controlled health service. Thank you.
 
@@ -52,13 +52,15 @@
 
 ## If you're running short (or a judge asks about clinics with no signal)
 
-Open **Record a test**, switch **Work offline** on, save a test, switch it off and press **Sync**:
+Open **Record a test (offline)**, switch **Work offline** on, save a test, switch it off and press **Sync**:
 
 > Clinic staff can record a test with no connection. It waits on the laptop and syncs to the health service's own server later, never counted twice.
 
 ---
 
 ## One minute of questions
+
+The full list, with follow-ups on the model, data, community, tech and money, is in [qa-bank.md](qa-bank.md).
 
 Answer in one or two sentences, then stop. The driver takes data and tech questions, and the speaker takes user, community and pilot questions.
 
@@ -70,7 +72,7 @@ Answer in one or two sentences, then stop. The driver takes data and tech questi
 | **How good is the prediction?** | We hid recent months and predicted them: it's off by about 1.5 positives a month, about 2% better than a seasonal average. That's why we call it a nudge, not a forecast. |
 | **Why not rank the hotspots?** | The ground rules, and communities own their data. We show each place against its own usual, by name, and a person decides what it means. |
 | **Does it add work for a clinic?** | No new data entry. It reads what the analysers and clinics already record; the offline form is only for places with no signal. |
-| **Where's the AI?** | The prediction is a machine-learning model trained only on community-level monthly counts, never on people. The Ask page lets the team ask Claude about the data, and Claude only ever sees totals, never individual records. |
+| **Where's the AI?** | The prediction is a machine-learning model trained only on community-level monthly counts, never on people. The chat on **Ask (demo)** has pre-written answers filled with live numbers: not live AI, on purpose, so it works offline and nothing leaves the laptop. |
 | **What would real data need?** | Analyser results flowing in, treatment records checked against clinic notes, and the community's say in what's shown. |
 | **Did you talk to community?** | We spoke to the Strep A skin-sore trial team today, not to community members, and we say so. A pilot starts with the health service setting the questions. |
 | **What's next?** | A six-month pilot with one community-controlled health service, running alongside how they work now (see `pilot-plan.md`). |
@@ -82,7 +84,7 @@ All from the organisers' synthetic dataset in `data/trial/`, as the app shows th
 | Number | Screen |
 |---|---|
 | 332 tests, 45% positive, 61% same day, 13 not treated (November 2025, all communities) | Clinic dashboard |
-| +34 points same-day treatment (range 28–39); never treated 13% → 7% | Did it work? |
-| 3 communities clearly above their own usual (November 2025) | Heat map → Rising above its own usual |
-| Prediction off by 1.49 positives vs 1.52 seasonal (about 2% better) | Heat map → "How the prediction works" |
+| +34 points same-day treatment (range 28–39); never treated 13% → 7% | Impact: testing & programs |
+| 3 communities clearly above their own usual (November 2025) | Where to look → Rising above its own usual |
+| Prediction off by 1.41 positives vs 1.49 seasonal and 1.60 last year's average (the 5 hidden periods on screen); 1.49 vs 1.52 across 13 hidden periods | Where to look → "How the prediction works" |
 | 12,236 people living with ARF or RHD, 81% First Nations (data to 31 Dec 2025) | AIHW, see `docs/research/domain-brief.md` (not in the app) |

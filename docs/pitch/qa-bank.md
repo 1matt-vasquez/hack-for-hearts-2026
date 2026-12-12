@@ -95,7 +95,7 @@ Its usual is the average of its last 12 months. It's flagged when this month's p
 Any effect on rheumatic fever, since only 49 rheumatic fever episodes link back to a Strep A test. We also don't claim fewer unneeded injections: about 14% of negative results were treated both before and after point-of-care testing. And nothing here is about real places.
 
 **How do you handle small numbers?**
-A rate is hidden when there are fewer than 20 tests in a month. In a place's panel, counts under 5 show as "<5". Every rate has a 95% range.
+A rate is hidden when there are fewer than 20 tests in a month. In a place's panel on the map, counts under 5 show as "<5". The point-of-care comparison comes with a 95% range.
 
 **How sure are you about the 34 points?**
 It's 28 to 39 at 95%, from re-sampling whole communities 300 times, over 28 months with enough positives in both groups. Only 5 communities never had point-of-care testing, so the true uncertainty is a bit wider. It's synthetic data, so the size is illustrative and the method is the point.
@@ -145,13 +145,13 @@ Every record gets its own ID when it's saved. When the connection is back, sync 
 In an offline record: community, date, test type, result and treatment. No names, and no identifiers.
 
 **Where is it hosted?**
-For today, it runs on Streamlit Community Cloud (US hosting) on synthetic data, with the laptop as backup. With real data it would run on the health service's own system or in an Australian region.
+Today it runs on this laptop, on synthetic data. Any online copy (Streamlit Community Cloud) is hosted in the US, so with real data it would run on the health service's own system or in an Australian region instead.
 
 **Why not use live AI in the chat?**
-It has to work with no connection, and community data shouldn't leave the service. If a service wanted it, the code is ready to send Claude a summary of totals only, never individual records.
+It has to work with no connection, and community data shouldn't leave the service. If a service wanted it, the code to send Claude a summary of totals only (never individual records) is already written.
 
 **Did you use AI to build it?**
-Yes, Claude Code, with a person reviewing every change. The tests and the ground rules kept it honest.
+Yes, Claude Code. The logic has automated tests, and we checked every number we quote against the app.
 
 ---
 
