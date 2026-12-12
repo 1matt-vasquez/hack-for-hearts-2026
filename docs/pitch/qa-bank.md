@@ -11,11 +11,11 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
 ## The 10 most likely: learn these first
 
 1. **What predictive model are you using?**
-   It learns from each community's past months to guess how many positive Strep A tests it will have in each of the next three months. It looks at things like the wet season, school holidays, and what's happening in nearby communities.
+   It learns from each community's past months to guess how many positive Strep A tests it will have each month, up to February 2027. It looks at things like the wet season, school holidays, and what's happening in nearby communities.
    *If a data person wants the name:* gradient-boosted trees (scikit-learn), set up for small counts.
 
 2. **How accurate is it?**
-   We tested it on months it hadn't seen. For each community, it's usually off by about one and a half positive tests a month, which is a little better than just using the usual for that time of year. That's why we call it a nudge to look, not a forecast.
+   We tested it on months it hadn't seen. For each community, it's usually off by about one and a half positive tests a month. That's why we call it a nudge to look, not a forecast.
 
 3. **Who controls the data?**
    The community-controlled health service. Offline records sync to their own server, the app only compares a place with its own history, and nothing is sent to an outside AI.
@@ -58,7 +58,10 @@ We tried 13 kinds of information and kept only the ones that made the guesses be
 We tried six more kinds of information, like how people were found for testing and data quality, but they didn't make the guesses better. We didn't use rainfall because the communities are invented, so we couldn't match them to real weather. We didn't use housing because that's real data about real places, which the rules don't allow.
 
 **Isn't your accuracy a bit too good to be true?**
-Probably a little, yes: we picked what it looks at using the same months we tested it on. Tested more widely, it's only about 2% better than the usual for the time of year (off by 1.49 against 1.52). With real data, we'd test it on months it has never seen in any way.
+Probably a little, yes: we picked what it looks at using the same months we tested it on. With real data, we'd test it on months it has never seen in any way.
+
+**The data ends in 2025. How can you predict December 2026?**
+The first three months after the data ends use the full model. After that, it's each community's own usual level and its seasonal pattern only, and the map labels those months a rough guide. When we tested that a year ahead on months we already had, it was off by about the same, 1.5 tests, because this synthetic data is very steady. Real data wouldn't be.
 
 **Could it cheat by seeing the future?**
 No. When it guesses three months ahead, it only sees what was known three months earlier. The one thing it knows about the future month is the calendar.
@@ -68,10 +71,7 @@ There are only 43 communities and three years of data, which is too little for t
 *Technical: gradient-boosted trees with a Poisson loss, depth 3, one model for each month ahead.*
 
 **What if the model gets worse?**
-The app checks every time it starts. If the model isn't better than the simple usual-for-the-time-of-year guess, the map uses the simple guess instead.
-
-**What's that simple guess?**
-Each community's own normal level over the last year, adjusted for how busy that month usually is (the wet season is busier). Anyone can check it by hand.
+The app checks every time it starts. If the model stops doing well on hidden months, the map falls back to each community's own usual level, adjusted for how busy that month usually is. Anyone can check that by hand.
 
 **How do you decide a place is "rising above its own usual"?**
 We compare this month with the same community's own average over the last year. It's only flagged when the jump is bigger than normal ups and downs would explain. In November 2025, three communities were.

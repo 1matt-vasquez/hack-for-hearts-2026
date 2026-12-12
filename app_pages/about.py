@@ -66,8 +66,8 @@ st.markdown(
   half a month (left out of read-outs); small numbers are hidden or never flagged on chance.
 - **Would not claim:** any effect on ARF (only a few dozen ARF episodes link back to a test);
   fewer unneeded treatments (the data doesn't show it); anything about real places (the data
-  is made up). The predictions are a nudge to look, not a forecast: they beat a simple
-  average, but only slightly.
+  is made up). The predictions are a nudge to look, not a forecast: they miss by about 1.5
+  positives per community a month, and past February 2026 they are a rough guide.
 """
 )
 

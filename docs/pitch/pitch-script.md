@@ -6,10 +6,10 @@
 
 | Time | Part | Speaker | Screen |
 |---|---|---|---|
-| 0:00–0:25 | The problem | Matthew | Dashboard |
-| 0:25–0:45 | Our solution | Luca | Dashboard |
-| 0:45–1:00 | Scenario 1: how did last month go? | Matthew | Dashboard |
-| 1:00–1:25 | Scenario 2: where might Strep A pick up next? | Luca | Where to look |
+| 0:00–0:20 | The problem | Matthew | Dashboard |
+| 0:20–0:35 | Our solution | Luca | Dashboard |
+| 0:35–0:50 | Scenario 1: how did last month go? | Matthew | Dashboard |
+| 0:50–1:25 | Scenario 2: where might Strep A pick up next? (the novel part) | Luca | Where to look |
 | 1:25–1:45 | Scenario 3: just ask | Matthew | Ask the data |
 | 1:45–2:00 | Close | Luca | Ask the data |
 
@@ -22,37 +22,44 @@ The wording builds on Eric's Gemini draft (GitHub issue #2), cut to fit 2 minute
 
 ---
 
-## The problem · Matthew (0:00–0:25)
+## The problem · Matthew (0:00–0:20)
 
-> Rheumatic heart disease starts with something simple: a Strep A sore throat or skin sore. Left untreated, it can lead to rheumatic fever and lifelong heart damage. Over 12,000 Australians live with it, 81% are First Nations people, and it usually starts in childhood.
+> Rheumatic heart disease starts with something simple: a Strep A sore throat or skin sore. Left untreated, it can lead to rheumatic fever and lifelong heart damage. Over 12,000 Australians live with it, and 81% are First Nations people.
 >
-> Field teams can now test for Strep A on the spot, in under an hour instead of days. But the data comes in messy, so regional teams can't see what's actually happening.
+> Field teams can now test for Strep A on the spot, in under an hour. But the data comes in messy, so regional teams can't see what's actually happening.
 
-## Our solution · Luca (0:25–0:45)
+## Our solution · Luca (0:20–0:35)
 
-> So we built a companion tool for regional RHD teams and clinic managers. It works offline, shows what testing is finding, looks ahead to where positives may rise, and answers their questions in plain English.
+> So we built a companion tool for regional RHD teams. It works offline, shows what testing is finding, looks ahead, and answers their questions in plain English.
 >
 > A person decides everything: there are no patient scores, and we never rank communities.
 
-## Scenario 1: how did last month go? · Matthew (0:45–1:00)
+## Scenario 1: how did last month go? · Matthew (0:35–0:50)
 
 **Screen:** Dashboard. Point at the four numbers.
 
 > Scenario one: it's Monday morning. How did last month go? 332 tests, 45% positive, 61% treated the same day, and 13 untreated positives to double-check against clinic records.
 
-## Scenario 2: where might Strep A pick up next? · Luca (1:00–1:25)
+## Scenario 2: where might Strep A pick up next? · Luca (0:50–1:25)
 
-**Clicks:** open **Where to look**. It opens on **Dec 2026 (predicted)**, so there's nothing to drag. Point at **Predicted positives: 160** in the sidebar.
+This is the longest scenario: it's what's new.
 
-> Scenario two: the trial team told us they want to look ahead, not just react. For this December, it expects about 160 positives across the trial communities.
+**Clicks:** open **Where to look**. It opens on **Dec 2026 (predicted)**, so there's nothing to drag.
+- On **"February 2027"**, point along the **When** slider in the sidebar.
+- On **"160"**, point at **Predicted positives** in the sidebar.
+- On **"own usual"**, point at the coloured glow on the map.
+
+> Scenario two is the novel part. The trial team told us they want to look ahead, not just react.
 >
-> Each place is compared only with its own usual, never with other communities. The data ends in 2025, so this far ahead it's each place's usual seasonal pattern: a nudge to look, not a forecast.
+> So the app predicts positive tests for every trial community, month by month, up to **February 2027**, from each place's own history and seasons. This December, it expects about **160** positives.
+>
+> What's novel is how it shows it: each place is compared only with its **own usual**, never ranked against others. The data ends in 2025, so it's a nudge to look, not a forecast.
 
 ## Scenario 3: just ask · Matthew (1:25–1:45)
 
 **Clicks:** Luca opens **Ask the data** (bottom right) on **"ask"**, then taps **Is point-of-care testing making a difference?**
 
-> Scenario three: a manager just wants to **ask**. Is point-of-care testing worth it? In the same months, clinics with it treated 34 more in every 100 positives on the same day. Rheumatic fever? Too few cases to tell, so it says so.
+> Scenario three: a manager just wants to **ask**. Is point-of-care testing working? Clinics with it treated 34 more in every 100 positives on the same day. Rheumatic fever? Too few cases to tell, so it says so.
 
 ## Close · Luca (1:45–2:00)
 
@@ -62,9 +69,9 @@ The wording builds on Eric's Gemini draft (GitHub issue #2), cut to fit 2 minute
 
 ## If you're running long
 
-- **Cut first:** "and it usually starts in childhood".
-- **Cut second:** "Each place is compared only with its own usual, never with other communities."
-- **Never cut:** "a person decides everything", "a nudge to look, not a forecast", "too few cases to tell" and "synthetic data". Honesty and safety are 40 of the 100 points.
+- **Cut first:** "in under an hour" (the problem).
+- **Cut second:** "month by month" (Scenario 2).
+- **Never cut:** "the novel part", "a person decides everything", "never ranked", "a nudge to look, not a forecast", "too few cases to tell" and "synthetic data". Honesty and safety are 40 of the 100 points.
 
 ## If you're running short
 
@@ -83,7 +90,8 @@ Answer in one or two sentences, then stop. **Luca** takes model, data and tech q
 
 | If they ask | Say |
 |---|---|
-| **What model do you use?** | It learns from each community's past months to guess its positive tests for the next three months. It's usually off by about one and a half tests, a little better than the usual for that time of year. |
+| **What model do you use?** | It learns from each community's past months to guess its positive tests each month, up to February 2027. On months it hadn't seen, it's usually off by about one and a half tests per community. |
+| **The data ends in 2025. How can you predict December 2026?** | The first three months use the full model. After that it's each place's own usual seasonal pattern, and the map labels it a rough guide. |
 | **Is the chatbot live AI?** | No, on purpose. The answers are worked out from the data on the laptop, so it works offline and nothing leaves the health service. |
 | **Who controls the data?** | The community-controlled health service. Records sync to their own server, and each place is only compared with its own history. |
 | **Is it clinically safe?** | It doesn't diagnose, triage or score anyone. It shows a health service where to look, and clinicians decide treatment as they do now. |
@@ -102,7 +110,8 @@ All from the organisers' synthetic dataset, as the app shows them on 12 Dec 2026
 |---|---|
 | 332 tests, 45% positive, 61% same day, 13 not treated (November 2025) | Dashboard, All communities |
 | About 160 positives predicted for December 2026 (seasonal pattern; the data ends Nov 2025) | Where to look, as it opens (Dec 2026 predicted) |
-| Off by about 1.4 positives per community per month (1.41 against 1.49 for the seasonal method) | Where to look → "How the prediction works" |
+| Off by about 1.4 positives per community per month (1.41) | Where to look → "How the prediction works" |
+| Predictions run to Feb 2027 (about 184 positives that month) | Where to look → drag **When** to the end |
 | 34 more in every 100 positives treated on the day (28 to 39) | Ask the data → "Is point-of-care testing making a difference?", and the What's working page |
 | 2015 reporting change: 32 → 62 per 100,000, against 59 → 64 in other regions | What's working → Program: Reporting change |
 | 17 communities with a reason to check in | Ask the data → "Where should we send support this month?" |

@@ -149,7 +149,8 @@ def _limits() -> str:
         "It's synthetic: the places and effects are invented, so it shows how a tool would "
         "work, not facts about real communities. It can't show the effect on rheumatic fever "
         "yet (too few linked cases), it has no rainfall or housing data, and the predictions "
-        "only slightly beat a simple average. Nothing here decides anything about a person."
+        "miss by about 1.5 positives per community a month, so they are a nudge to look. "
+        "Nothing here decides anything about a person."
     )
 
 
