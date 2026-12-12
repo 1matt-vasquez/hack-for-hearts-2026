@@ -15,6 +15,13 @@ import pydeck as pdk
 import streamlit as st
 from PIL import Image
 
+from app.core.features import (
+    GROUPS,
+    build_features,
+    compare_models,
+    group_check,
+    predict_with_features,
+)
 from app.core.heat import (
     backtest,
     density_image,
@@ -172,7 +179,30 @@ def _prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, lis
 
 
 tests = tables["trial_tests"]
-cm, pred, season, checks = _prepare(tests)
+cm, simple_pred, season, checks = _prepare(tests)
+
+
+@st.cache_data(show_spinner="Training the prediction on every feature...")
+def _feature_model(_tables: dict, n_tests: int) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    del n_tests  # cache key only: the tables are too big to hash on every run
+    f = build_features(_tables, _tables["trial_tests"])
+    end = _tables["trial_tests"]["visit_date"].max().normalize()
+    f = f[f["month"] + pd.offsets.MonthEnd(0) <= end]
+    last = f["month"].max()
+    cutoffs = [last - pd.DateOffset(months=k) for k in (14, 11, 8, 5, 2)]
+    return f, predict_with_features(f, horizon=3), compare_models(f, cutoffs)
+
+
+@st.cache_data(show_spinner="Checking each feature group (about half a minute)...")
+def _group_check(_f: pd.DataFrame, n_rows: int) -> pd.DataFrame:
+    del n_rows
+    last = _f["month"].max()
+    return group_check(_f, [last - pd.DateOffset(months=k) for k in (11, 5, 2)])
+
+
+feats, feature_pred, scores = _feature_model(tables, len(tests))
+use_features = scores["model"] < min(scores["seasonal"], scores["average"])
+pred = feature_pred if use_features else simple_pred
 
 SHOW = {
     "positives": "Positive Strep A tests",
@@ -367,25 +397,59 @@ if show == "rising":
         "skin-pack stock."
     )
 
-with st.expander("How the prediction works, and how good it is", expanded=show == "predicted"):
-    ok = [c for c in checks if c["n"]]
-    model = sum(c["model_error"] for c in ok) / len(ok)
-    naive = sum(c["naive_error"] for c in ok) / len(ok)
-    better = sum(c["model_error"] < c["naive_error"] for c in ok)
+with st.expander(
+    "How the prediction works, which features it uses, and how good it is",
+    expanded=show == "predicted",
+):
+    chosen = "the feature model" if use_features else "the seasonal method"
     st.markdown(
-        "Each community's own level over its last 12 months, times how busy that calendar "
-        "month usually is across all communities (the wet-season pattern below). Inputs: "
-        "monthly positive counts and the calendar month. Nothing about people."
+        f"**The map's predicted months use {chosen}**, whichever missed least when we hid "
+        "recent months and predicted them 1 to 3 months ahead (five times). Everything is "
+        "per community per month; nothing is about a person."
     )
     with st.container(horizontal=True):
-        st.metric("Typical miss: our prediction", f"{model:.1f} positives", border=True)
-        st.metric("Typical miss: last year's average", f"{naive:.1f} positives", border=True)
-        st.metric("Tests where ours was closer", f"{better} of {len(ok)}", border=True)
+        st.metric("Feature model: typical miss", f"{scores['model']:.2f} positives", border=True)
+        st.metric("Seasonal method", f"{scores['seasonal']:.2f} positives", border=True)
+        st.metric("Last year's average", f"{scores['average']:.2f} positives", border=True)
     st.caption(
-        "We hid recent months, predicted them three months ahead and compared with what "
-        "happened, five times. Misses are per community per month. A nudge to look, not a "
+        f"Over {scores['n']} predictions. Most communities have only 3 or 4 positives a "
+        "month, so even the best method misses by more than one. A nudge to look, not a "
         "forecast."
     )
+    st.markdown(
+        "**Feature model:** a gradient-boosted Poisson model (suited to small counts), one per "
+        "horizon, that only sees what was known before the month it predicts. Inputs:"
+    )
+    st.markdown("\n".join(f"- {name} ({len(cols)})" for name, cols in GROUPS.items()))
+    st.markdown(
+        "**Left out, and why:** rainfall (the communities are invented, so real weather "
+        "can't be attached honestly; the wet-season and calendar features stand in); housing "
+        "crowding (real data about real places, against the ground rules); ceremony seasons "
+        "(needs the communities' own input); healthy-skin packs and staffing (not in the "
+        "data). School holidays are an approximate national pattern, not each state's terms."
+    )
+    if st.button("Check which feature groups help", icon=":material/science:", key="group_check"):
+        st.session_state["group_check_done"] = True
+    if st.session_state.get("group_check_done"):
+        check = _group_check(feats, len(feats))
+        st.dataframe(
+            check.assign(help=check["help"].round(3)).rename(
+                columns={
+                    "group": "Feature group",
+                    "features": "Features",
+                    "help": "Miss gets worse without it by",
+                }
+            ),
+            hide_index=True,
+            alt="How much the prediction's typical miss grows when each feature group is "
+            "removed; positive means the group helps",
+        )
+        st.caption(
+            "Positive = the prediction gets worse without this group, so it helps. Zero or "
+            "negative = it adds nothing on this synthetic data. Groups that don't help could "
+            "be dropped."
+        )
+    st.markdown("**The wet-season pattern** (used by the seasonal method):")
     months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     season_df = pd.DataFrame({"month": months, "index": [season[i] for i in range(1, 13)]})
     st.echarts_chart(

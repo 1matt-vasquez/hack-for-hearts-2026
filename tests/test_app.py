@@ -334,3 +334,16 @@ def test_heat_map_google_option_needs_a_key(monkeypatch):
     assert "Google Maps" in at.segmented_control(key="map_background").options
     at.segmented_control(key="map_background").set_value("Google Maps").run()
     assert not at.exception, at.exception
+
+
+def test_heat_map_prediction_panel_and_group_check():
+    at = AppTest.from_file(ENTRY, default_timeout=180)
+    at.run()
+    at.switch_page("app_pages/heat_map.py").run()
+    at.radio(key="map_show").set_value("predicted").run()
+    assert not at.exception, at.exception
+    labels = [m.label for m in at.metric]
+    assert "Feature model: typical miss" in labels
+    at.button(key="group_check").click().run()
+    assert not at.exception, at.exception
+    assert any("Feature group" in d.value.columns for d in at.dataframe)
