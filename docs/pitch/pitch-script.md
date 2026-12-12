@@ -1,95 +1,109 @@
 # Pitch script: 2 minutes + 1 minute of questions
 
-**Format (from the organisers):** 2 minutes on our own laptop through HDMI, then 1 minute of questions. No slides: we show the app. If the laptop won't connect within 15 seconds, the judges open the repo instead, so the README's hand-in section has to stand on its own.
+**Format:** 2 minutes on our laptop through HDMI, then 1 minute of questions. No slides: we show the app.
 
-**Shape:** the problem (25 s), how we solve it (20 s), the demo (65 s), the close (10 s). About 280 spoken words, which is 2 minutes at a calm pace.
+**Who says what:** Matthew does the problem, Luca does the solution, then you take turns through three scenarios. **Luca drives the laptop the whole time.** When Matthew speaks, Luca clicks on the words in **bold**.
 
-**Before you go up:**
-- The app is running and open on **Clinic dashboard**, with **All communities** selected in the sidebar (the numbers below are for all communities).
-- Open **Impact: testing & programs** and **Where to look** once beforehand, so they've loaded and nothing spins on stage.
-- **Who says what:** Matthew does the problem, Luca does how we solve it, and then you take turns: Matthew on the dashboard, Luca on Impact, Matthew on Where to look, Luca on the close.
-- **Luca drives the laptop the whole time,** so nobody passes it across mid-demo. When Matthew is speaking, Luca switches screens on Matthew's cue words (in **bold**).
-- Every number below is on screen when you say it, and all of them come from the organisers' synthetic data.
+| Time | Part | Speaker | Screen |
+|---|---|---|---|
+| 0:00–0:25 | The problem | Matthew | Dashboard |
+| 0:25–0:45 | Our solution | Luca | Dashboard |
+| 0:45–1:00 | Scenario 1: how did last month go? | Matthew | Dashboard |
+| 1:00–1:25 | Scenario 2: where might Strep A pick up next? | Luca | Where to look |
+| 1:25–1:45 | Scenario 3: just ask | Matthew | Ask the data |
+| 1:45–2:00 | Close | Luca | Ask the data |
+
+The wording builds on Eric's Gemini draft (GitHub issue #2), cut to fit 2 minutes and split into the three scenarios.
+
+**Set up before you go up:**
+1. Open **Dashboard** with **All communities** selected. The numbers below are for all communities.
+2. Open **Where to look** once, pick **Positive Strep A tests** under **Show**, then go back to **Dashboard**. That way the map has loaded and won't spin on stage.
+3. Clear the chat in **Ask the data**.
 
 ---
 
-## 1. The problem (0:00–0:25) · Matthew
+## The problem · Matthew (0:00–0:25)
 
-Clinic dashboard on screen; don't touch it yet.
-
-> Rheumatic heart disease starts with something small: a sore throat or a skin sore caused by Strep A. Untreated, it can lead to rheumatic fever and lifelong heart damage. Of the 12,000 Australians living with it, 81% are First Nations people, and it most often starts in childhood.
+> Rheumatic heart disease starts with something simple: a Strep A sore throat or skin sore. Left untreated, it can lead to rheumatic fever and lifelong heart damage. Over 12,000 Australians live with it, 81% are First Nations people, and it usually starts in childhood.
 >
-> Field teams now test for Strep A on the spot, in under an hour instead of days. But the data comes in messy, and regional health teams can't easily see what it's telling them.
+> Field teams can now test for Strep A on the spot, in under an hour instead of days. But the data comes in messy, so regional teams can't see what's actually happening.
 
-## 2. How we solve it (0:25–0:45) · Luca
+## Our solution · Luca (0:25–0:45)
 
-> We built the partner app for that testing, for regional RHD teams and clinic managers. It shows what's happening in their region, checks fairly whether point-of-care testing works, and shows where Strep A is above each place's own usual.
+> So we built a companion tool for regional RHD teams and clinic managers. It works offline, shows what testing is finding, looks ahead to where positives may rise, and answers their questions in plain English.
 >
-> It works offline, and a person decides everything: no patient scores, no ranking of communities.
+> A person decides everything: there are no patient scores, and we never rank communities.
 
-## 3. Demo (0:45–1:50) · taking turns
+## Scenario 1: how did last month go? · Matthew (0:45–1:00)
 
-**Clinic dashboard (0:45–1:00) · Matthew.** Point at the four numbers.
+**Screen:** Dashboard. Point at the four numbers.
 
-> This is **Monday morning** for a regional team. Last month: 332 tests, 45% positive, 61% treated the same day, and 13 positives not treated, to check against clinic records.
+> Scenario one: it's Monday morning. How did last month go? 332 tests, 45% positive, 61% treated the same day, and 13 untreated positives to double-check against clinic records.
 
-**Impact: testing & programs (1:00–1:25) · Luca.** Open it as you say **"worth it"**. Point at the four numbers, then the chart's jump at "Testing starts".
+## Scenario 2: where might Strep A pick up next? · Luca (1:00–1:25)
 
-> Is point-of-care testing **worth it**? We compare communities that had it with ones that didn't have it yet, in the same months. Same-day treatment goes up 34 points. Positives never treated drop from 13 in 100 to 7. Rheumatic fever? Too few cases to tell, and we say so.
+**Clicks:** open **Where to look**, then drag **When** to **Dec 2025 (predicted)**.
 
-**Where to look (1:25–1:50) · Matthew.** Luca opens it on **"next"**, picks **Rising above its own usual**, then **Predicted, next 3 months** on **"prediction"**.
+> Scenario two: the trial team told us they want to look ahead, not just react. For December, the model expects about 156 positives across the trial communities.
+>
+> Each place is compared only with its own usual, never with other communities. The prediction only slightly beats a seasonal average, so it's a nudge to look, not a forecast.
 
-> The trial team told us they can't see where Strep A is coming **next**. This map compares each community only with its own usual, never with each other. The three-month **prediction** beats a seasonal average, but only slightly, so it's a nudge to look, not a forecast.
+## Scenario 3: just ask · Matthew (1:25–1:45)
 
-## 4. Close (1:50–2:00) · Luca
+**Clicks:** Luca opens **Ask the data** (bottom right) on **"ask"**, then taps **Is point-of-care testing making a difference?**
 
-Stay on the map.
+> Scenario three: a manager just wants to **ask**. Is point-of-care testing worth it? In the same months, clinics with it treated 34 more in every 100 positives on the same day. Rheumatic fever? Too few cases to tell, so it says so.
 
-> The regional team reviews every flag with the clinic, and clinicians decide treatment. All of this is synthetic data. Next, we want to pilot it with one community-controlled health service. Thank you.
+## Close · Luca (1:45–2:00)
+
+> The regional team reviews every flag with the clinic, and clinicians make every decision. Everything you saw is synthetic data. Next, we want to co-design a pilot with one community-controlled health service. Thank you.
 
 ---
 
 ## If you're running long
 
-- **Cut first:** "and it most often starts in childhood" (save 3 s).
-- **Cut second:** "to check against clinic records" (save 2 s), and point at the number instead.
-- **Never cut:** "a person decides everything", "too few cases to tell", "a nudge to look, not a forecast" and "synthetic data". The judges score honesty and safety, which is 40 of the 100 points.
+- **Cut first:** "and it usually starts in childhood".
+- **Cut second:** "Each place is compared only with its own usual, never with other communities."
+- **Never cut:** "a person decides everything", "a nudge to look, not a forecast", "too few cases to tell" and "synthetic data". Honesty and safety are 40 of the 100 points.
 
-## If you're running short (or a judge asks about clinics with no signal)
+## If you're running short
 
-Open **Record a test (offline)**, switch **Work offline** on, save a test, switch it off and press **Sync**:
+Pick one, in this order:
 
-> Clinic staff can record a test with no connection. It waits on the laptop and syncs to the health service's own server later, never counted twice.
+1. **The 2015 trap (Luca).** Open **What's working** and pick **Reporting change** under **Program** in the sidebar.
+   > We also caught a trap. In 2015, some regions started recording rheumatic fever, and cases almost doubled, from 32 to 62 per 100,000. That's counting, not disease, and the app says so.
+2. **Another question (Matthew).** In **Ask the data**, tap **Where should we send support this month?**
+   > It lists 17 communities with a reason to check in, by region and never ranked, like "testing went quiet" or "no treatment recorded".
 
 ---
 
 ## One minute of questions
 
-The full list, with follow-ups on the model, data, community, tech and money, is in [qa-bank.md](qa-bank.md).
-
-Answer in one or two sentences, then stop. **Luca** takes model, data and tech questions; **Matthew** takes user, community, pilot and money questions.
+Answer in one or two sentences, then stop. **Luca** takes model, data and tech questions. **Matthew** takes user, community, pilot and money questions. The full list is in [qa-bank.md](qa-bank.md).
 
 | If they ask | Say |
 |---|---|
-| **Who controls the data?** | The community-controlled health service. Offline records sync to their own server, and the app only compares a place with its own history. |
+| **What model do you use?** | It learns from each community's past months to guess its positive tests for the next three months. It's usually off by about one and a half tests, a little better than the usual for that time of year. |
+| **Is the chatbot live AI?** | No, on purpose. The answers are worked out from the data on the laptop, so it works offline and nothing leaves the health service. |
+| **Who controls the data?** | The community-controlled health service. Records sync to their own server, and each place is only compared with its own history. |
 | **Is it clinically safe?** | It doesn't diagnose, triage or score anyone. It shows a health service where to look, and clinicians decide treatment as they do now. |
-| **How sure are you about the 34 points?** | The 95% range is 28 to 39, from re-sampling whole communities, over 28 months. It's synthetic data, so the size is illustrative; the method is the point. |
-| **What model do you use, and how good is it?** | It learns from each community's past months to guess its positive tests for the next three months. On months it hadn't seen, it's off by about one and a half tests, a little better than the usual for that time of year, so it's a nudge to look, not a forecast. |
-| **Why not rank the hotspots?** | The ground rules, and communities own their data. We show each place against its own usual, by name, and a person decides what it means. |
-| **Does it add work for a clinic?** | No new data entry. It reads what the analysers and clinics already record; the offline form is only for places with no signal. |
-| **Where's the AI?** | The prediction is a machine-learning model trained only on community-level monthly counts, never on people. The chat on **Ask (demo)** has pre-written answers filled with live numbers: not live AI, on purpose, so it works offline and nothing leaves the laptop. |
-| **What would real data need?** | Analyser results flowing in, treatment records checked against clinic notes, and the community's say in what's shown. |
-| **Did you talk to community?** | We spoke to the Strep A skin-sore trial team today, not to community members, and we say so. A pilot starts with the health service setting the questions. |
+| **How sure are you about the 34?** | Somewhere between 28 and 39, at 95%. It's synthetic data, so the size is illustrative; the method is the point. |
+| **Why not rank the hotspots?** | The ground rules, and communities own their data. We show each place against its own usual, and a person decides what it means. |
+| **Does it add work for a clinic?** | No new data entry. It reads what the analysers and clinics already record. |
+| **Did you talk to community?** | We spoke to the Strep A trial team today, not to community members, and we say so. A pilot starts with the health service setting the questions. |
+| **Did the data fool you anywhere?** | Nearly: a 2015 reporting change makes rheumatic fever look like it doubled in some regions (32 to 62 per 100,000, against 59 to 64 elsewhere). That's counting, not disease, and the app flags it on What's working. |
 | **What's next?** | A six-month pilot with one community-controlled health service, running alongside how they work now. |
 
 ## Where the numbers come from
 
-All from the organisers' synthetic dataset in `data/trial/`, as the app shows them on 12 Dec 2026. Check them on screen before going up, because a teammate's change can move them.
+All from the organisers' synthetic dataset, as the app shows them on 12 Dec 2026. Check them on screen before going up, because a teammate's change can move them.
 
-| Number | Screen |
+| Number | Where it is on screen |
 |---|---|
-| 332 tests, 45% positive, 61% same day, 13 not treated (November 2025, all communities) | Clinic dashboard |
-| +34 points same-day treatment (range 28–39); never treated 13% → 7% | Impact: testing & programs |
-| 3 communities clearly above their own usual (November 2025) | Where to look → Rising above its own usual |
-| Prediction off by 1.41 positives vs 1.49 seasonal and 1.60 last year's average (the 5 hidden periods on screen); 1.49 vs 1.52 across 13 hidden periods | Where to look → "How the prediction works" |
-| 12,236 people living with ARF or RHD, 81% First Nations (data to 31 Dec 2025) | AIHW, see `docs/research/domain-brief.md` (not in the app) |
+| 332 tests, 45% positive, 61% same day, 13 not treated (November 2025) | Dashboard, All communities |
+| About 156 positives predicted for December 2025 | Where to look → Positive Strep A tests → Dec 2025 (predicted) |
+| Off by about 1.4 positives per community per month (1.41 against 1.49 for the seasonal method) | Where to look → "How the prediction works" |
+| 34 more in every 100 positives treated on the day (28 to 39) | Ask the data → "Is point-of-care testing making a difference?", and the What's working page |
+| 2015 reporting change: 32 → 62 per 100,000, against 59 → 64 in other regions | What's working → Program: Reporting change |
+| 17 communities with a reason to check in | Ask the data → "Where should we send support this month?" |
+| 12,236 living with ARF or RHD, 81% First Nations (to 31 Dec 2025) | AIHW, in `docs/research/domain-brief.md` (not in the app) |

@@ -4,7 +4,7 @@ We get **1 minute of questions**, so that's two or three answers. Give the first
 
 **Who answers:** **Luca** takes model, data and tech questions; **Matthew** takes user, community, pilot and money questions. Hand over in three words: "Luca, the model?"
 
-Every number here comes from the organisers' synthetic dataset, as the app showed it on 12 Dec 2026. Page names are the new ones: **Clinic dashboard**, **Where to look** (the map), **Impact: testing & programs**, **Data quality**, **Record a test (offline)**, **Ask (demo)**.
+Every number here comes from the organisers' synthetic dataset, as the app showed it on 12 Dec 2026. Page names as they are now: **Dashboard**, **Where to look** (the map), **What's working**, **Data quality**, **Record a test (offline)**, and the **Ask the data** chat button (bottom right).
 
 ---
 
@@ -33,7 +33,7 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
    The regional RHD team and clinic managers, at their regular review. They'd check the 13 untreated positives against clinic records and call the clinics that went quiet.
 
 8. **Where's the AI?**
-   The prediction is machine learning. It learns only from monthly totals for each community, never from information about people. The chat on **Ask (demo)** has pre-written answers filled with live numbers. It's not live AI on purpose, so it works offline and nothing leaves the laptop.
+   The prediction is machine learning. It learns only from monthly totals for each community, never from information about people. The **Ask the data** chat has pre-written answers filled with live numbers. It's not live AI on purpose, so it works offline and nothing leaves the laptop.
 
 9. **What did you learn from the experts today?**
    The trial team told us there's no way to see where Strep A is coming next, which is why we built **Where to look**. We didn't speak to community members today, and a pilot would start with them.
@@ -99,11 +99,14 @@ It's 28 to 39 at 95%, from re-sampling whole communities 300 times, over 28 mont
 **What does "gone quiet" mean?**
 A community ran no tests when it usually runs some, or ran fewer than a third of its usual. Usual means the median of its last 6 months that had any tests. It's a prompt to call the clinic, since it could be staff away, an analyser down or records not entered. It's never a verdict.
 
+**Did the data fool you anywhere?**
+Nearly. In 2015, some regions started recording rheumatic fever, and cases almost doubled there, from 32 to 62 per 100,000, against 59 to 64 elsewhere. That's counting, not disease, and **What's working** flags it (pick **Reporting change** under **Program**).
+
 **What would real data need?**
 Analyser results flowing in automatically, treatment records checked against clinic notes, and the community's say in what's shown and to whom.
 
 **Did you check the other programs in the data?**
-Yes. **Impact: testing & programs** compares each of the 6 modelled programs (for example, the skin sore screening program and outreach injection nurses). It looks at the 4 years before and after, in regions with the program against regions without it.
+Yes. **What's working** compares each of the 6 modelled programs (for example, the skin sore screening program and outreach injection nurses). It looks at the 4 years before and after, in regions with the program against regions without it.
 
 ---
 
