@@ -138,8 +138,10 @@ const regions = D.regions.map(p => pin(p, "region")), places = D.places.map(p =>
 const far = L.layerGroup(regions), near = L.layerGroup(places);
 function tidy() {  // hide a name when it would cover another pin or name
   const close = map.getZoom() >= CLOSE, layer = close ? near : far;
-  if (!map.hasLayer(layer)) { map.removeLayer(close ? far : near); layer.addTo(map); }
-  if (map.getZoom() < 7) glow.addTo(map); else glow.remove();  // up close, the colour would hide the streets
+  const show = D.show || {pins: true, glow: true};
+  if (show.pins) { if (!map.hasLayer(layer)) { map.removeLayer(close ? far : near); layer.addTo(map); } }
+  else { map.removeLayer(far); map.removeLayer(near); }
+  if (show.glow && (map.getZoom() < 7 || !show.pins)) glow.addTo(map); else glow.remove();  // up close, the colour would hide the streets
   const used = (close ? places : regions).map(m => ({m, r: m.dot.getBoundingClientRect()}));
   const names = [];
   used.forEach(({m}) => {

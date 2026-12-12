@@ -67,7 +67,7 @@ def _glow(points, top):
     return layers
 
 
-def build_map(points, regions, top, tiles=None, focus=None, insights=None, region_insights=None):
+def build_map(points, regions, top, tiles=None, focus=None, insights=None, region_insights=None, layers="Both"):
     """Return the map page.
 
     points: community_id, community_name, clinic_name, health_region, jurisdiction, lat, lon, records, number, rows.
@@ -105,6 +105,7 @@ def build_map(points, regions, top, tiles=None, focus=None, insights=None, regio
         )
     states = json.loads((ASSETS / "australia_states.json").read_text())
     outline = [{"type": "MultiPolygon", "coordinates": s["polygons"]} for s in states]
+    show = {"pins": layers in ("Numbers", "Both"), "glow": layers in ("Heat", "Both")}
     content = {
         "tiles": tiles or STREET,
         "states": outline,
@@ -112,6 +113,7 @@ def build_map(points, regions, top, tiles=None, focus=None, insights=None, regio
         "places": places,
         "regions": groups,
         "focus": focus,
+        "show": show,
     }
     # "<" is escaped so that no name in the data can end the script early.
     text = json.dumps(content).replace("<", "\\u003c")

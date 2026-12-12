@@ -114,7 +114,11 @@ def backtest(cm: pd.DataFrame, cutoff: pd.Timestamp, horizon: int = 3) -> dict:
 
 
 def map_counts(
-    tables: dict[str, pd.DataFrame], tests: pd.DataFrame, what: str, year: int | None = None
+    tables: dict[str, pd.DataFrame],
+    tests: pd.DataFrame,
+    what: str,
+    year: int | None = None,
+    month: pd.Timestamp | None = None,
 ) -> pd.DataFrame:
     """Records per community for the map: "tests", "positives" (Strep A) or "arf" (register
     ARF episodes, placed by the patient's community). Optionally one year only."""
@@ -125,6 +129,8 @@ def map_counts(
         when = pd.to_datetime(arf["onset_date"], errors="coerce")
         if year is not None:
             arf = arf[when.dt.year == year]
+        if month is not None:
+            arf = arf[when.dt.to_period("M").dt.to_timestamp() == month]
         counts = arf.groupby("community_id").size()
         comm = tables["communities"]
         info = comm.set_index("community_id")[["lat", "lon"]].assign(
@@ -134,6 +140,8 @@ def map_counts(
         d = tests if what == "tests" else tests[tests["result"] == "Positive"]
         if year is not None:
             d = d[d["visit_date"].dt.year == year]
+        if month is not None:
+            d = d[d["visit_date"].dt.to_period("M").dt.to_timestamp() == month]
         counts = d.groupby("community_id").size()
         info = tests.groupby("community_id")[["community", "lat", "lon"]].first()
     out = info.join(pd.Series(counts, name="count"), how="inner").reset_index()

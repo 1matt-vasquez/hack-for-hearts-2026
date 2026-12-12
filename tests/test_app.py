@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -330,7 +331,8 @@ def test_heat_map_has_no_background_switch_and_whole_number_predictions():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
     assert not any(sc.key == "map_background" for sc in at.segmented_control)
-    at.radio(key="map_show").set_value("predicted").run()
+    # the data's last complete month is Nov 2025, so the predictions are Dec 2025 to Feb 2026
+    at.select_slider(key="map_when_positives").set_value(pd.Timestamp("2026-02-01")).run()
     assert not at.exception, at.exception
     total = next(m.value for m in at.metric if m.label.startswith("Predicted positives"))
     assert "." not in total
@@ -340,10 +342,25 @@ def test_heat_map_prediction_panel_and_group_check():
     at = AppTest.from_file(ENTRY, default_timeout=180)
     at.run()
     at.switch_page("app_pages/heat_map.py").run()
-    at.radio(key="map_show").set_value("predicted").run()
+    # the data's last complete month is Nov 2025, so the predictions are Dec 2025 to Feb 2026
+    at.select_slider(key="map_when_positives").set_value(pd.Timestamp("2026-02-01")).run()
     assert not at.exception, at.exception
     labels = [m.label for m in at.metric]
     assert "Feature model: typical miss" in labels
     at.button(key="group_check").click().run()
     assert not at.exception, at.exception
     assert any("Feature group" in d.value.columns for d in at.dataframe)
+
+
+def test_heat_map_layers_and_time_slider():
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    for layer in ("Numbers", "Heat", "Both"):
+        at.segmented_control(key="map_layers").set_value(layer).run()
+        assert not at.exception, f"{layer}: {at.exception}"
+    slider = at.select_slider(key="map_when_positives")
+    assert slider.options[0] == "All time"
+    assert slider.options[-1] == "Feb 2026 (predicted)"
+    assert slider.options[1] == "Jan 2023"  # the first month of data
+    slider.set_value(pd.Timestamp("2023-01-01")).run()
+    assert not at.exception, at.exception

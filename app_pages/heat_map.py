@@ -48,67 +48,85 @@ SHOW = {
     "positives": "Positive Strep A tests",
     "tests": "All Strep A tests",
     "arf": "Rheumatic fever episodes",
-    "rising": "Rising above its own usual",
-    "predicted": "Predicted, next 3 months",
+    "rising": "Above its own usual",
 }
-month_labels: dict[Any, str] = {}
-month: Any = None
+ALL_TIME = "All time"
+actual_months = [pd.Timestamp(m) for m in sorted(cm["month"].unique())]
+future_months = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
 
 with st.sidebar:
     st.subheader("Map", anchor=False)
     show = st.radio("Show", list(SHOW), format_func=lambda k: SHOW[k], key="map_show")
+    layers = st.segmented_control(
+        "On the map",
+        ["Numbers", "Heat", "Both"],
+        default="Both",
+        required=True,
+        key="map_layers",
+        help="Numbers: a pin with the count for each region or community. Heat: a colour "
+        "glow where there are more. Both together.",
+    )
 
-    if show in ("positives", "tests", "arf"):
-        if show == "arf":
-            onset = pd.to_datetime(tables["arf_episodes"]["onset_date"], errors="coerce")
-            years = sorted(onset.dt.year.dropna().astype(int).unique())
-        else:
-            years = sorted(tests["visit_date"].dt.year.dropna().astype(int).unique())
-        year = st.select_slider(
-            "Year", ["All years", *years], value="All years", key=f"map_year_{show}"
-        )
-        pts = map_counts(tables, tests, show, None if year == "All years" else int(year))
-        pts["weight"] = pts["count"]
-        pts["label"] = pts["count"].map(lambda v: f"{v:,}")
-        legend_title = "Density of records"
-        total_label, total = SHOW[show], f"{int(pts['count'].sum()):,}"
+    # One time slider: every month we have, then the predicted months (positives only).
+    if show == "arf":
+        onset = pd.to_datetime(tables["arf_episodes"]["onset_date"], errors="coerce")
+        months = [
+            pd.Timestamp(m)
+            for m in sorted(onset.dt.to_period("M").dt.to_timestamp().dropna().unique())
+        ]
+        future: list[pd.Timestamp] = []
+    elif show == "rising":
+        months, future = actual_months[12:], future_months
     else:
-        if show == "rising":
-            options = [pd.Timestamp(m) for m in sorted(cm["month"].unique())[-24:]]
-        else:
-            options = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
-        month_labels = {m: m.strftime("%b %Y") for m in options}
-        month = cast(
-            pd.Timestamp,
-            pd.Timestamp(
-                st.select_slider(
-                    "Month",
-                    options=options,
-                    value=options[-1] if show == "rising" else options[0],
-                    format_func=lambda m: month_labels[m],
-                    key=f"map_month_{show}",
-                )
-            ),
-        )
-        hp = heat_points(cm, month, prediction=pred)
+        months = actual_months
+        future = future_months if show == "positives" else []
+    options: list[Any] = ([ALL_TIME] if show != "rising" else []) + months + future
+    label = {
+        o: o if o == ALL_TIME else o.strftime("%b %Y") + (" (predicted)" if o in future else "")
+        for o in options
+    }
+    when = st.select_slider(
+        "When",
+        options=options,
+        value=options[0] if show != "rising" else months[-1],
+        format_func=lambda o: label[o],
+        key=f"map_when_{show}",
+        help="Slide through every month in the data. For positive tests the last three "
+        "steps are predictions.",
+    )
+    is_pred = when in future
+    month = None if when == ALL_TIME else cast(pd.Timestamp, pd.Timestamp(when))
+
+    if show == "rising" or is_pred:
+        hp = heat_points(cm, cast(pd.Timestamp, month), prediction=pred)
         hp["clearly_above"] = hp["value"] > hp["usual"] + 2 * hp["usual"].clip(lower=1).map(
             math.sqrt
         )
-        hp["count"] = hp["value"].round(0)
-        pairs = zip(hp["value"], hp["usual"], strict=True)
+        hp["count"] = hp["value"].round(0).astype(int)
+        pairs = list(zip(hp["value"], hp["usual"], strict=True))
         if show == "rising":
             pts = hp.assign(weight=hp["above_usual"])
-            pts["label"] = [f"{v:.0f} positives (its usual: {u:.0f})" for v, u in pairs]
+            word = "expected" if is_pred else "positives"
+            pts["label"] = [f"{v:.0f} {word} (its usual: {u:.0f})" for v, u in pairs]
             legend_title = "Positives above its own usual"
-            total_label = "Communities clearly above their own usual"
+            total_label = f"Clearly above their own usual, {label[when]}"
             total = f"{int(hp['clearly_above'].sum())}"
         else:
             pts = hp.assign(weight=hp["value"])
             pts["label"] = [f"about {v:.0f} expected (its usual: {u:.0f})" for v, u in pairs]
-            legend_title = "Predicted positives"
-            total_label = f"Predicted positives, {month_labels[month]}"
+            legend_title = "Predicted positive tests"
+            total_label = f"Predicted positives, {label[when]}"
             total = f"{hp['value'].sum():,.0f}"
+    else:
+        pts = map_counts(tables, tests, show, month=month)
+        pts["weight"] = pts["count"]
+        pts["label"] = pts["count"].map(lambda v: f"{v:,}")
+        legend_title = SHOW[show]
+        total_label = f"{SHOW[show]}, {label[when]}"
+        total = f"{int(pts['count'].sum()):,}"
 
+    if is_pred:
+        st.warning("A prediction, not data: a nudge to look.", icon=":material/online_prediction:")
     st.metric(total_label, total)
     st.markdown(f"**{legend_title}**")
     st.html(
@@ -118,7 +136,7 @@ with st.sidebar:
         "font-size:0.8rem;opacity:0.75'><span>Fewer</span><span>More</span></div>"
     )
     st.caption(
-        "Pins show the number. Click a region to zoom in; click a community for its card. "
+        "Click a region pin to zoom in and open its story; click a community for its own. "
         "Counts under 5 show as <5."
     )
     names = pts.set_index("community_id")["community"].sort_values()
@@ -131,15 +149,14 @@ with st.sidebar:
         key=f"map_focus_{show}",
     )
 
-
-predicted = show in ("rising", "predicted")
 st.iframe(
     heat_map_html(
         pts,
         tables,
-        "value" if predicted else "count",
+        "count",
         legend_title,
-        hide_small=not predicted,
+        hide_small=not is_pred,
+        layers=layers,
         decimals=0,
         focus=focus,
         insights=place_info,
@@ -185,7 +202,7 @@ st.info(
 
 if show == "rising":
     flagged = pts[pts["clearly_above"]].sort_values("community")
-    st.subheader(f"Clearly above their own usual: {month_labels[month]}", anchor=False)
+    st.subheader(f"Clearly above their own usual: {label[when]}", anchor=False)
     if flagged.empty:
         st.success("No community is clearly above its own usual this month.")
     else:
@@ -200,7 +217,7 @@ if show == "rising":
                 }
             ),
             hide_index=True,
-            alt=f"Communities clearly above their own usual in {month_labels[month]}, by name",
+            alt=f"Communities clearly above their own usual in {label[when]}, by name",
         )
     st.caption(
         "**Rule:** flagged when positives exceed the community's own usual (its last 12 "
@@ -211,7 +228,7 @@ if show == "rising":
 
 with st.expander(
     "How the prediction works, which features it uses, and how good it is",
-    expanded=show == "predicted",
+    expanded=is_pred,
 ):
     chosen = "the feature model" if use_features else "the seasonal method"
     st.markdown(

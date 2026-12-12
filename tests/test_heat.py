@@ -178,3 +178,20 @@ def test_smooth_density_fades_out_from_the_peak():
     mask = land_mask(*np.meshgrid(lons, lats), outline)
     same = density_image(pts, bounds, outline, cell=0.5, sigma=1.5, smooth=True, mask=mask)
     assert (same == img).all()
+
+
+def test_map_counts_one_month():
+    from app.core.heat import map_counts
+
+    tests = pd.DataFrame(
+        {
+            "community_id": ["A", "A"],
+            "community": ["Alpha", "Alpha"],
+            "lat": [-12.0, -12.0],
+            "lon": [130.0, 130.0],
+            "visit_date": pd.to_datetime(["2025-03-05", "2025-04-02"]),
+            "result": ["Positive", "Positive"],
+        }
+    )
+    out = map_counts({}, tests, "positives", month=pd.Timestamp("2025-03-01"))
+    assert out["count"].tolist() == [1]
