@@ -1,15 +1,26 @@
-"""Gold: where is Strep A rising above its own usual, now and in the next three months?
-A map for regional RHD teams. Heat shows positives ABOVE each place's own usual, never raw
-counts, so it doesn't rank places; a person reviews anything flagged before acting."""
+"""Gold: where the records are, where Strep A is rising above its own usual, and where it may
+rise next. Drawn on a bundled outline of Australia, so it works with no internet."""
 
+import base64
+import io
+import json
 import math
-from typing import cast
+from pathlib import Path
+from typing import Any, cast
 
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
+from PIL import Image
 
-from app.core.heat import backtest, heat_points, predict_positives, season_index
+from app.core.heat import (
+    backtest,
+    density_image,
+    heat_points,
+    map_counts,
+    predict_positives,
+    season_index,
+)
 from app.core.silver import community_months
 
 tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
@@ -20,8 +31,35 @@ if "trial_tests" not in tables:
     )
     st.stop()
 
+OUTLINE = Path(__file__).resolve().parents[1] / "app" / "assets" / "australia_states.geojson"
+EARTH = [
+    [243, 232, 214],
+    [231, 207, 170],
+    [214, 174, 124],
+    [189, 134, 80],
+    [150, 88, 44],
+    [108, 48, 20],
+]
 
-@st.cache_data(show_spinner="Building the heat map...")
+
+BOUNDS = (110.0, -45.0, 156.0, -9.0)  # west, south, east, north
+
+
+@st.cache_data(show_spinner=False)
+def _outline() -> dict:
+    return json.loads(OUTLINE.read_text(encoding="utf-8"))
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def _heat_png(points: pd.DataFrame) -> str:
+    """Smoothed density, stepped into earth-tone bands and clipped to land, as a PNG data URL."""
+    img = density_image(points, BOUNDS, _outline(), cell=0.2, sigma=1.5)
+    buf = io.BytesIO()
+    Image.fromarray(img, mode="RGBA").save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+@st.cache_data(show_spinner="Building the map...")
 def _prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, list[dict]]:
     cm = community_months(tests)
     where = tests.groupby("community_id")[["lat", "lon"]].first().reset_index()
@@ -34,161 +72,212 @@ def _prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, lis
     return cm, pred, season_index(cm), checks
 
 
-cm, pred, season, checks = _prepare(tables["trial_tests"])
+tests = tables["trial_tests"]
+cm, pred, season, checks = _prepare(tests)
 
-st.caption(
-    "For regional RHD teams: where are Strep A positives running above that place's own "
-    "usual, and where might they next? Heat shows only the extra positives above each "
-    "community's usual (its average over the previous 12 months), so a big community isn't "
-    "hot just for being big. A person reviews anything flagged before acting."
-)
+SHOW = {
+    "positives": "Positive Strep A tests",
+    "tests": "All Strep A tests",
+    "arf": "Rheumatic fever episodes",
+    "rising": "Rising above its own usual",
+    "predicted": "Predicted, next 3 months",
+}
+left, right = st.columns([1, 2.4], gap="large")
+month_labels: dict[Any, str] = {}
+month: Any = None
 
-past = sorted(cm["month"].unique())[-24:]
-future = sorted(pred["month"].unique())
-options = [pd.Timestamp(m) for m in past + future]
-labels = {m: m.strftime("%b %Y") + (" (predicted)" if m in set(future) else "") for m in options}
-with st.container(border=True, horizontal=True, vertical_alignment="bottom"):
-    month = st.select_slider(
-        "Month",
-        options=options,
-        value=pd.Timestamp(past[-1]),
-        format_func=lambda m: labels[m],
-        key="heat_month",
+with left:
+    st.subheader("Where the records are", anchor=False)
+    show = st.radio("Show", list(SHOW), format_func=lambda k: SHOW[k], key="map_show")
+
+    if show in ("positives", "tests", "arf"):
+        if show == "arf":
+            onset = pd.to_datetime(tables["arf_episodes"]["onset_date"], errors="coerce")
+            years = sorted(onset.dt.year.dropna().astype(int).unique())
+        else:
+            years = sorted(tests["visit_date"].dt.year.dropna().astype(int).unique())
+        year = st.select_slider(
+            "Year", ["All years", *years], value="All years", key=f"map_year_{show}"
+        )
+        pts = map_counts(tables, tests, show, None if year == "All years" else int(year))
+        pts["weight"] = pts["count"]
+        pts["label"] = pts["count"].map(lambda v: f"{v:,}")
+        legend_title = "Density of records"
+        total_label, total = SHOW[show], f"{int(pts['count'].sum()):,}"
+    else:
+        if show == "rising":
+            options = [pd.Timestamp(m) for m in sorted(cm["month"].unique())[-24:]]
+        else:
+            options = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
+        month_labels = {m: m.strftime("%b %Y") for m in options}
+        month = cast(
+            pd.Timestamp,
+            pd.Timestamp(
+                st.select_slider(
+                    "Month",
+                    options=options,
+                    value=options[-1] if show == "rising" else options[0],
+                    format_func=lambda m: month_labels[m],
+                    key=f"map_month_{show}",
+                )
+            ),
+        )
+        hp = heat_points(cm, month, prediction=pred)
+        hp["clearly_above"] = hp["value"] > hp["usual"] + 2 * hp["usual"].clip(lower=1).map(
+            math.sqrt
+        )
+        hp["count"] = hp["value"].round(1)
+        pairs = zip(hp["value"], hp["usual"], strict=True)
+        if show == "rising":
+            pts = hp.assign(weight=hp["above_usual"])
+            pts["label"] = [f"{v:.0f} positives (its usual: {u:.1f})" for v, u in pairs]
+            legend_title = "Positives above its own usual"
+            total_label = "Communities clearly above their own usual"
+            total = f"{int(hp['clearly_above'].sum())}"
+        else:
+            pts = hp.assign(weight=hp["value"])
+            pts["label"] = [f"about {v:.1f} expected (its usual: {u:.1f})" for v, u in pairs]
+            legend_title = "Predicted positives"
+            total_label = f"Predicted positives, {month_labels[month]}"
+            total = f"{hp['value'].sum():,.0f}"
+
+    st.markdown(f"**{legend_title}**")
+    st.html(
+        "<div style='height:14px;border-radius:7px;background:linear-gradient(90deg,"
+        + ",".join(f"rgb({r},{g},{b})" for r, g, b in EARTH)
+        + ")'></div><div style='display:flex;justify-content:space-between;font-size:0.8rem;"
+        "opacity:0.75'><span>Fewer</span><span>More</span></div>"
     )
-    basemap = st.toggle(
-        "Base map",
-        value=True,
-        key="heat_basemap",
-        help="The background map needs internet. Turn it off when offline: the heat still shows.",
-    )
+    st.caption("Each dot is an invented community. Point at a dot to see its count.")
+    st.metric(total_label, total)
 
-month = cast(pd.Timestamp, pd.Timestamp(month))
-pts = heat_points(cm, month, prediction=pred)
-is_pred = bool(pts["predicted"].any()) if len(pts) else False
-pts = pts.assign(
-    clearly_above=pts["value"] > pts["usual"] + 2 * pts["usual"].clip(lower=1).map(math.sqrt),
-    shown=pts["value"].round(1),
-    usual_shown=pts["usual"].round(1),
-)
-
-if is_pred:
-    st.warning(
-        f"**{labels[month]}** is a prediction, not data: each community's own level over its "
-        "last 12 months, times the usual wet-season pattern.",
-        icon=":material/online_prediction:",
-    )
-
-view = pdk.ViewState(
-    latitude=float(pts["lat"].mean()) if len(pts) else -20.0,
-    longitude=float(pts["lon"].mean()) if len(pts) else 133.0,
-    zoom=3.4,
-)
-layers = [
-    pdk.Layer(
-        "HeatmapLayer",
-        data=pts[pts["above_usual"] > 0],
-        get_position=["lon", "lat"],
-        get_weight="above_usual",
-        radius_pixels=60,
-        intensity=1.2,
-        threshold=0.05,
-        color_range=[
-            [255, 237, 160],
-            [254, 217, 118],
-            [254, 178, 76],
-            [253, 141, 60],
-            [240, 59, 32],
-            [189, 0, 38],
-        ],
-    ),
-    pdk.Layer(
-        "ScatterplotLayer",
-        data=pts,
-        get_position=["lon", "lat"],
-        get_radius=9000,
-        get_fill_color=[15, 110, 110, 160],
-        pickable=True,
-    ),
-]
-st.pydeck_chart(
-    pdk.Deck(
-        layers=layers,
-        initial_view_state=view,
-        map_style="light" if basemap else None,
-        map_provider="carto" if basemap else None,
-        tooltip={"text": "{community}\nPositives: {shown}\nIts usual month: {usual_shown}"},
-    ),
-    height=520,
-    alt=f"Map of the trial communities for {labels[month]}: heat marks places where Strep A "
-    f"positives are above that place's own usual; {int(pts['clearly_above'].sum())} are "
-    "clearly above",
-)
-st.caption(
-    "Teal dots: every trial community. Warm colours: extra positives above that community's "
-    "own usual. Hover over a dot for its numbers."
-)
-
-st.subheader(f"Clearly above their own usual: {labels[month]}", anchor=False)
-flagged = pts[pts["clearly_above"]].sort_values("community")
-if flagged.empty:
-    st.success("No community is clearly above its own usual this month.")
-else:
-    st.dataframe(
-        flagged[["community", "shown", "usual_shown"]].rename(
-            columns={
-                "community": "Community",
-                "shown": "Predicted positives" if is_pred else "Positives",
-                "usual_shown": "Its usual month",
-            }
+with right:
+    ocean = [{"polygon": [[105, -47], [160, -47], [160, -7], [105, -7]]}]
+    layers = [
+        pdk.Layer(
+            "PolygonLayer",
+            ocean,
+            get_polygon="polygon",
+            get_fill_color=[214, 226, 230],
+            stroked=False,
         ),
-        hide_index=True,
-        alt=f"Communities clearly above their own usual in {labels[month]}, in name order",
+        pdk.Layer(
+            "GeoJsonLayer",
+            _outline(),
+            get_fill_color=[250, 247, 242],
+            get_line_color=[160, 120, 90],
+            line_width_min_pixels=1,
+            stroked=True,
+            filled=True,
+        ),
+        pdk.Layer(
+            "BitmapLayer",
+            image="'"
+            + _heat_png(pts[["lon", "lat", "weight"]])
+            + "'",  # quoted: text, not a formula
+            bounds=list(BOUNDS),
+            opacity=1.0,
+        ),
+        pdk.Layer(
+            "ScatterplotLayer",
+            pts,
+            get_position=["lon", "lat"],
+            get_radius=18000,
+            radius_min_pixels=4,
+            get_fill_color=[25, 45, 52],
+            get_line_color=[255, 255, 255],
+            line_width_min_pixels=1.5,
+            stroked=True,
+            pickable=True,
+        ),
+    ]
+    st.pydeck_chart(
+        pdk.Deck(
+            layers=layers,
+            initial_view_state=pdk.ViewState(latitude=-26.0, longitude=134.0, zoom=3.35),
+            map_provider=None,
+            tooltip={"text": "{community}\n{label}"},
+        ),
+        height=600,
+        alt=f"Map of Australia with state borders showing {legend_title.lower()} around the "
+        "invented trial communities, as a heat layer with a dot for each community",
     )
-st.caption(
-    "**Rule:** flagged when positives exceed the community's usual by more than chance would "
-    "explain (usual + 2 × √usual). Listed by name, never ranked. Worth checking with the "
-    "clinic: school or household clusters, visiting family, skin-pack stock, staffing."
+
+st.info(
+    "**This map shows synthetic data.** The communities are invented. More colour means more "
+    "records, which depends on how many people live there and how many are tested. Do not use "
+    "it to compare or rank real places. A person checks anything here before acting.",
+    icon=":material/map:",
 )
 
-st.subheader("How good is the prediction?", anchor=False)
-ok = [c for c in checks if c["n"]]
-model = sum(c["model_error"] for c in ok) / len(ok)
-naive = sum(c["naive_error"] for c in ok) / len(ok)
-better = sum(c["model_error"] < c["naive_error"] for c in ok)
-with st.container(horizontal=True):
-    st.metric("Typical miss: our prediction", f"{model:.1f} positives", border=True)
-    st.metric("Typical miss: last year's average", f"{naive:.1f} positives", border=True)
-    st.metric("Tests where ours was closer", f"{better} of {len(ok)}", border=True)
-st.caption(
-    "We hid recent months, predicted them three months ahead, and compared with what "
-    "happened, five times. Misses are per community per month; most communities have only "
-    "3 or 4 positives a month, so a single month is always noisy. Treat predictions as a "
-    "nudge to look, not a forecast to plan on."
-)
+if show == "rising":
+    flagged = pts[pts["clearly_above"]].sort_values("community")
+    st.subheader(f"Clearly above their own usual: {month_labels[month]}", anchor=False)
+    if flagged.empty:
+        st.success("No community is clearly above its own usual this month.")
+    else:
+        st.dataframe(
+            flagged[["community", "count", "usual"]]
+            .assign(usual=flagged["usual"].round(1))
+            .rename(
+                columns={
+                    "community": "Community",
+                    "count": "Positives",
+                    "usual": "Its usual month",
+                }
+            ),
+            hide_index=True,
+            alt=f"Communities clearly above their own usual in {month_labels[month]}, by name",
+        )
+    st.caption(
+        "**Rule:** flagged when positives exceed the community's own usual (its last 12 "
+        "months) by more than chance would explain (usual + 2 × √usual). Listed by name, never "
+        "ranked. Worth checking with the clinic: school or household clusters, visiting family, "
+        "skin-pack stock."
+    )
 
-st.subheader("The wet-season pattern", anchor=False)
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-season_df = pd.DataFrame({"month": months, "index": [season[i] for i in range(1, 13)]})
-st.echarts_chart(
-    {
-        "tooltip": {"trigger": "axis", "valueFormatter": "%.2f"},
-        "grid": {"containLabel": True, "left": 8, "right": 16},
-        "dataset": {"source": season_df},
-        "xAxis": {"type": "category"},
-        "yAxis": {"type": "value", "min": 0},
-        "series": [
-            {
-                "type": "bar",
-                "encode": {"x": "month", "y": "index"},
-                "markLine": {"symbol": "none", "data": [{"yAxis": 1}], "label": {"show": False}},
-            }
-        ],
-    },
-    alt="How busy each calendar month is compared with an average month: highest January to "
-    "March, lowest August and September",
-)
-st.caption(
-    "1.0 = an average month across all trial communities. The wet season (about November to "
-    "April) runs above it. This pattern is what the prediction uses. Synthetic data: an "
-    "illustration of the method, not a finding about any place."
-)
+with st.expander("How the prediction works, and how good it is", expanded=show == "predicted"):
+    ok = [c for c in checks if c["n"]]
+    model = sum(c["model_error"] for c in ok) / len(ok)
+    naive = sum(c["naive_error"] for c in ok) / len(ok)
+    better = sum(c["model_error"] < c["naive_error"] for c in ok)
+    st.markdown(
+        "Each community's own level over its last 12 months, times how busy that calendar "
+        "month usually is across all communities (the wet-season pattern below). Inputs: "
+        "monthly positive counts and the calendar month. Nothing about people."
+    )
+    with st.container(horizontal=True):
+        st.metric("Typical miss: our prediction", f"{model:.1f} positives", border=True)
+        st.metric("Typical miss: last year's average", f"{naive:.1f} positives", border=True)
+        st.metric("Tests where ours was closer", f"{better} of {len(ok)}", border=True)
+    st.caption(
+        "We hid recent months, predicted them three months ahead and compared with what "
+        "happened, five times. Misses are per community per month. A nudge to look, not a "
+        "forecast."
+    )
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    season_df = pd.DataFrame({"month": months, "index": [season[i] for i in range(1, 13)]})
+    st.echarts_chart(
+        {
+            "tooltip": {"trigger": "axis", "valueFormatter": "%.2f"},
+            "grid": {"containLabel": True, "left": 8, "right": 16},
+            "dataset": {"source": season_df},
+            "xAxis": {"type": "category"},
+            "yAxis": {"type": "value", "min": 0},
+            "series": [
+                {
+                    "type": "bar",
+                    "encode": {"x": "month", "y": "index"},
+                    "itemStyle": {"color": "#BD8650"},
+                    "markLine": {
+                        "symbol": "none",
+                        "data": [{"yAxis": 1}],
+                        "label": {"show": False},
+                    },
+                }
+            ],
+        },
+        alt="How busy each calendar month is compared with an average month: highest January "
+        "to March, lowest August and September",
+    )
+    st.caption("1.0 = an average month across all trial communities. The wet season runs above it.")

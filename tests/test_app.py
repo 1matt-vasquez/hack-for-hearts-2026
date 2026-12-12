@@ -305,3 +305,13 @@ def test_record_offline_then_sync_updates_dashboard(monkeypatch):
     assert not at.exception, at.exception
     assert any("Waiting to sync: 0" in s.value for s in at.subheader)
     assert len(at.session_state["tables"]["trial_tests"]) == before + 1
+
+
+def test_heat_map_every_show_option_renders():
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    assert not at.exception, at.exception
+    radio = at.radio(key="map_show")
+    for option in radio.options:
+        at.radio(key="map_show").set_value(option).run()
+        assert not at.exception, f"{option}: {at.exception}"

@@ -76,3 +76,85 @@ def test_backtest_on_noise_is_not_magic():
     cm["positives"] = rng.poisson(10, len(cm))  # no pattern at all
     res = backtest(cm, cutoff=pd.Timestamp("2025-06-01"), horizon=3)
     assert res["model_error"] > 1  # can't predict pure noise
+
+
+def test_map_counts_tests_positives_and_arf_by_year():
+    from app.core.heat import map_counts
+
+    tests = pd.DataFrame(
+        {
+            "community_id": ["A", "A", "B"],
+            "community": ["Alpha", "Alpha", "Bravo"],
+            "lat": [-12.0, -12.0, -20.0],
+            "lon": [130.0, 130.0, 120.0],
+            "visit_date": pd.to_datetime(["2024-03-01", "2025-03-01", "2025-04-01"]),
+            "result": ["Positive", "Negative", "Positive"],
+        }
+    )
+    tables = {
+        "communities": pd.DataFrame(
+            {
+                "community_id": ["A", "B", "C"],
+                "community_name": ["Alpha", "Bravo", "Charlie"],
+                "lat": [-12.0, -20.0, -30.0],
+                "lon": [130.0, 120.0, 140.0],
+            }
+        ),
+        "patients": pd.DataFrame({"patient_id": ["P1", "P2"], "community_id": ["C", "A"]}),
+        "arf_episodes": pd.DataFrame(
+            {
+                "patient_id": ["P1", "P1", "P2"],
+                "onset_date": ["2015-01-01", "2025-02-01", "2025-05-01"],
+            }
+        ),
+    }
+    pos = map_counts(tables, tests, "positives").set_index("community")["count"]
+    assert pos.to_dict() == {"Alpha": 1, "Bravo": 1}
+    every = map_counts(tables, tests, "tests", year=2025).set_index("community")["count"]
+    assert every.to_dict() == {"Alpha": 1, "Bravo": 1}
+    arf = map_counts(tables, tests, "arf").set_index("community")["count"]
+    assert arf.to_dict() == {"Alpha": 1, "Charlie": 2}
+    assert map_counts(tables, tests, "arf", year=2015)["count"].sum() == 1
+
+
+def _square_outline() -> dict:
+    """A 10-degree square 'continent' from lon 120-130, lat -30 to -20."""
+    ring = [[120, -30], [130, -30], [130, -20], [120, -20], [120, -30]]
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {},
+                "geometry": {"type": "MultiPolygon", "coordinates": [[ring]]},
+            }
+        ],
+    }
+
+
+def test_land_mask_inside_and_outside():
+    from app.core.heat import land_mask
+
+    lon = np.array([125.0, 135.0, 121.0])
+    lat = np.array([-25.0, -25.0, -29.0])
+    assert land_mask(lon, lat, _square_outline()).tolist() == [True, False, True]
+
+
+def test_density_image_is_clipped_to_land_and_peaks_at_heavy_points():
+    from app.core.heat import density_image
+
+    pts = pd.DataFrame({"lon": [123.0, 128.0], "lat": [-23.0, -27.0], "weight": [10.0, 1.0]})
+    bounds = (115.0, -35.0, 135.0, -15.0)
+    img = density_image(pts, bounds, _square_outline(), cell=0.5, sigma=1.0)
+    assert img.shape == (40, 40, 4)
+    alpha = img[..., 3]
+
+    # row 0 is the north edge (lat -15), column 0 the west edge (lon 115)
+    def px(lon, lat):
+        return int((-15 - lat) / 0.5), int((lon - 115) / 0.5)
+
+    assert alpha[px(133, -25)] == 0  # sea
+    assert alpha[px(123, -23)] > 0  # heavy point on land
+    assert (
+        img[px(123, -23)][2] < img[px(128, -27)][2] or alpha[px(128, -27)] == 0
+    )  # darker at the heavy point

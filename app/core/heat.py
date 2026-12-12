@@ -111,3 +111,93 @@ def backtest(cm: pd.DataFrame, cutoff: pd.Timestamp, horizon: int = 3) -> dict:
         "naive_error": float(np.mean(naive_err)) if naive_err else float("nan"),
         "n": len(model_err),
     }
+
+
+def map_counts(
+    tables: dict[str, pd.DataFrame], tests: pd.DataFrame, what: str, year: int | None = None
+) -> pd.DataFrame:
+    """Records per community for the map: "tests", "positives" (Strep A) or "arf" (register
+    ARF episodes, placed by the patient's community). Optionally one year only."""
+    if what == "arf":
+        arf = tables["arf_episodes"].merge(
+            tables["patients"][["patient_id", "community_id"]], on="patient_id", how="left"
+        )
+        when = pd.to_datetime(arf["onset_date"], errors="coerce")
+        if year is not None:
+            arf = arf[when.dt.year == year]
+        counts = arf.groupby("community_id").size()
+        comm = tables["communities"]
+        info = comm.set_index("community_id")[["lat", "lon"]].assign(
+            community=comm.set_index("community_id").get("community_name", comm["community_id"])
+        )
+    else:
+        d = tests if what == "tests" else tests[tests["result"] == "Positive"]
+        if year is not None:
+            d = d[d["visit_date"].dt.year == year]
+        counts = d.groupby("community_id").size()
+        info = tests.groupby("community_id")[["community", "lat", "lon"]].first()
+    out = info.join(pd.Series(counts, name="count"), how="inner").reset_index()
+    out = out[out["count"] > 0].dropna(subset=["lat", "lon"])
+    return out[["community_id", "community", "lat", "lon", "count"]].reset_index(drop=True)
+
+
+EARTH_BANDS = [
+    (243, 232, 214),
+    (231, 207, 170),
+    (214, 174, 124),
+    (189, 134, 80),
+    (150, 88, 44),
+    (108, 48, 20),
+]
+
+
+def land_mask(lon: np.ndarray, lat: np.ndarray, outline: dict) -> np.ndarray:
+    """True where (lon, lat) falls inside any polygon of a GeoJSON outline (even-odd rule)."""
+    inside = np.zeros(lon.shape, dtype=bool)
+    for feature in outline["features"]:
+        geom = feature["geometry"]
+        polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+        for poly in polys:
+            for ring in poly:
+                r = np.asarray(ring, dtype=float)
+                x1, y1 = r[:-1, 0], r[:-1, 1]
+                x2, y2 = r[1:, 0], r[1:, 1]
+                for a, b, c, d in zip(x1, y1, x2, y2, strict=True):
+                    crosses = (b > lat) != (d > lat)
+                    if not crosses.any():
+                        continue
+                    xs = a + (lat - b) * (c - a) / ((d - b) or 1e-12)
+                    inside ^= crosses & (lon < xs)
+    return inside
+
+
+def density_image(
+    points: pd.DataFrame,
+    bounds: tuple[float, float, float, float],
+    outline: dict,
+    cell: float = 0.2,
+    sigma: float = 1.6,
+    bands: list[tuple[int, int, int]] = EARTH_BANDS,
+    floor: float = 0.06,
+) -> np.ndarray:
+    """An RGBA image (north row first) of weighted point density, smoothed with a Gaussian of
+    `sigma` degrees, stepped into colour bands like a contour map, and clipped to land."""
+    west, south, east, north = bounds
+    lons = west + cell * (np.arange(round((east - west) / cell)) + 0.5)
+    lats = north - cell * (np.arange(round((north - south) / cell)) + 0.5)
+    grid_lon, grid_lat = np.meshgrid(lons, lats)
+    dens = np.zeros(grid_lon.shape)
+    for lon, lat, w in zip(points["lon"], points["lat"], points["weight"], strict=True):
+        if w > 0:
+            dens += w * np.exp(-((grid_lon - lon) ** 2 + (grid_lat - lat) ** 2) / (2 * sigma**2))
+    img = np.zeros((*dens.shape, 4), dtype=np.uint8)
+    if dens.max() <= 0:
+        return img
+    level = dens / dens.max()
+    show = (level >= floor) & land_mask(grid_lon, grid_lat, outline)
+    edges = np.linspace(floor, 1.0, len(bands) + 1)[1:-1]
+    which = np.digitize(level, edges)
+    palette = np.array(bands, dtype=np.uint8)
+    img[..., :3] = palette[which]
+    img[..., 3] = np.where(show, 215, 0).astype(np.uint8)
+    return img
