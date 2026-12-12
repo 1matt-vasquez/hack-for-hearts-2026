@@ -67,7 +67,7 @@ def _glow(points, top):
     return layers
 
 
-def build_map(points, regions, top, tiles=None, focus=None):
+def build_map(points, regions, top, tiles=None, focus=None, insights=None, region_insights=None):
     """Return the map page.
 
     points: community_id, community_name, clinic_name, health_region, jurisdiction, lat, lon, records, number, rows.
@@ -82,6 +82,7 @@ def build_map(points, regions, top, tiles=None, focus=None):
             "lon": p.lon,
             "number": p.number,
             "rows": p.rows,
+            "insight": (insights or {}).get(str(p.community_id)),
         }
         for p in points.itertuples()
     ]
@@ -99,6 +100,7 @@ def build_map(points, regions, top, tiles=None, focus=None):
                     [group["lat"].min(), group["lon"].min()],
                     [group["lat"].max(), group["lon"].max()],
                 ],
+                "insight": (region_insights or {}).get(str(name)),
             }
         )
     states = json.loads((ASSETS / "australia_states.json").read_text())

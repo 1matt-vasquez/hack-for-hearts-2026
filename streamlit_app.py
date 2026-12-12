@@ -19,31 +19,37 @@ page = st.navigation(
             ),
             st.Page(
                 "app_pages/heat_map.py",
-                title="Heat map",
+                title="Where to look",
                 icon=":material/map:",
                 help="Where Strep A positives are above each place's own usual, this month and "
                 "predicted for the next three. Works without internet (no background map).",
             ),
             st.Page(
                 "app_pages/impact.py",
-                title="Did it work?",
+                title="Impact: testing & programs",
                 icon=":material/query_stats:",
                 help="Did point-of-care testing speed up treatment? Communities that had it "
                 "against communities that did not have it yet, in the same months.",
             ),
             st.Page(
                 "app_pages/data_checks.py",
-                title="Data checks",
+                title="Data quality",
                 icon=":material/fact_check:",
                 help="Communities going quiet against their own history, and data that needs a "
                 "second look. Prompts to ask about, never verdicts.",
             ),
             st.Page(
                 "app_pages/record.py",
-                title="Record a test",
+                title="Record a test (offline)",
                 icon=":material/cloud_off:",
                 help="Offline mode: record a test with no connection; it syncs to the shared "
                 "store when the connection is back, never counted twice.",
+            ),
+            st.Page(
+                "app_pages/ask.py",
+                title="Ask (demo)",
+                icon=":material/chat:",
+                help="Common questions, pre-written answers from the data. Demo, not live AI.",
             ),
             st.Page(
                 "app_pages/about.py",
@@ -75,19 +81,12 @@ page = st.navigation(
                 help="How well a quick test agrees with a reference test: sensitivity, "
                 "specificity and agreement with 95% intervals.",
             ),
-            st.Page(
-                "app_pages/ask.py",
-                title="Ask",
-                icon=":material/chat:",
-                help="Ask Claude about a summary of the data (no rows are sent). Without an API "
-                "key, copy the summary into Claude instead.",
-            ),
         ],
     },
     position="top",
 )
 
-EXPLORE = {"Data", "Where & when", "Compare tests", "Ask"}
+EXPLORE = {"Data", "Where & when", "Compare tests"}
 sidebar_data_picker(show_tables=page.title in EXPLORE)
 st.title(page.title, icon=page.icon, anchor=False)
 page.run()

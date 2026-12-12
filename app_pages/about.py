@@ -31,13 +31,14 @@ st.subheader("Who it's for, and what they do with it", anchor=False)
 st.markdown(
     """
 - **Regional RHD teams and clinic managers** open the **Clinic dashboard** for their region or
-  community, read the plain-English summary, and check the **Heat map** for places running above
+  community, read the plain-English summary, and check **Where to look** for places running above
   their own usual, to decide where to follow up (school or household clusters, skin-pack stock,
   staffing).
-- **Clinic staff** (Aboriginal health workers and practitioners) use **Record a test**, which
-  works with no connection and syncs later.
-- **The trial and program teams** use **Did it work?** and **Data checks** to see whether
-  point-of-care testing and other programs made a difference, and which data to fix.
+- **Clinic staff** (Aboriginal health workers and practitioners) use
+  **Record a test (offline)**, which works with no connection and syncs later.
+- **The trial and program teams** use **Impact: testing & programs** and **Data quality**
+  to see whether point-of-care testing and other programs made a difference, and which data
+  to fix.
 """
 )
 

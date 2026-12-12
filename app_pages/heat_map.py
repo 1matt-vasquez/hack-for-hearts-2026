@@ -13,21 +13,14 @@ from app.ausmap import ausmap
 from app.ausmap.heat_map_adapter import heat_map_html
 from app.core.features import (
     GROUPS,
-    SELECTED,
     SELECTED_GROUPS,
-    build_features,
-    compare_models,
     group_check,
-    predict_with_features,
 )
 from app.core.heat import (
-    backtest,
     heat_points,
     map_counts,
-    predict_positives,
-    season_index,
 )
-from app.core.silver import community_months
+from app.pipeline import map_state
 
 tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
 if "trial_tests" not in tables:
@@ -56,32 +49,7 @@ def _google_tiles(key: str) -> dict | None:
         return None
 
 
-@st.cache_data(show_spinner="Building the map...")
-def _prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, list[dict]]:
-    cm = community_months(tests)
-    where = tests.groupby("community_id")[["lat", "lon"]].first().reset_index()
-    cm = cm.merge(where, on="community_id", how="left")
-    end = tests["visit_date"].max().normalize()
-    cm = cm[cm["month"] + pd.offsets.MonthEnd(0) <= end]  # complete months only
-    pred = predict_positives(cm, horizon=3)
-    last = cm["month"].max()
-    checks = [backtest(cm, last - pd.DateOffset(months=k), horizon=3) for k in (14, 11, 8, 5, 2)]
-    return cm, pred, season_index(cm), checks
-
-
 tests = tables["trial_tests"]
-cm, simple_pred, season, checks = _prepare(tests)
-
-
-@st.cache_data(show_spinner="Training the prediction on every feature...")
-def _feature_model(_tables: dict, n_tests: int) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    del n_tests  # cache key only: the tables are too big to hash on every run
-    f = build_features(_tables, _tables["trial_tests"])
-    end = _tables["trial_tests"]["visit_date"].max().normalize()
-    f = f[f["month"] + pd.offsets.MonthEnd(0) <= end]
-    last = f["month"].max()
-    cutoffs = [last - pd.DateOffset(months=k) for k in (14, 11, 8, 5, 2)]
-    return f, predict_with_features(f, horizon=3), compare_models(f, cutoffs, keep=SELECTED)
 
 
 @st.cache_data(show_spinner="Checking each feature group (about half a minute)...")
@@ -91,9 +59,10 @@ def _group_check(_f: pd.DataFrame, n_rows: int) -> pd.DataFrame:
     return group_check(_f, [last - pd.DateOffset(months=k) for k in (11, 5, 2)])
 
 
-feats, feature_pred, scores = _feature_model(tables, len(tests))
-use_features = scores["model"] < min(scores["seasonal"], scores["average"])
-pred = feature_pred if use_features else simple_pred
+state = map_state(tables)
+cm, season, feats, scores = state["cm"], state["season"], state["feats"], state["scores"]
+use_features, pred = state["use_features"], state["pred"]
+place_info, region_info, signals = state["places"], state["regions"], state["signals"]
 
 SHOW = {
     "positives": "Positive Strep A tests",
@@ -197,6 +166,7 @@ with st.sidebar:
         key=f"map_focus_{show}",
     )
 
+
 predicted = show in ("rising", "predicted")
 tiles = _google_tiles(google_key) if background == "Google Maps" and google_key else None
 if background == "Google Maps" and google_key and tiles is None:
@@ -214,10 +184,38 @@ st.iframe(
         decimals=1 if predicted else 0,
         focus=focus,
         tiles=tiles,
+        insights=place_info,
+        region_insights=region_info,
     ),
     height=560,
     alt=f"Zoomable map of Australia: {legend_title.lower()}, with a pin for each region and, "
     "closer in, each invented trial community",
+)
+
+st.subheader("Places to check this month", anchor=False)
+names = tests.groupby("community_id").agg(
+    community=("community", "first"), region=("region", "first")
+)
+check = [
+    {
+        "Community": names.at[cid, "community"],
+        "Region": names.at[cid, "region"],
+        "Why": " · ".join(why),
+    }
+    for cid, why in signals.items()
+    if why and cid in names.index
+]
+if check:
+    st.dataframe(
+        pd.DataFrame(check).sort_values(["Region", "Community"]),
+        hide_index=True,
+        height=min(320, 38 + 35 * len(check)),
+        column_config={"Why": st.column_config.TextColumn(width="large")},
+        alt="Communities with a reason to check in this month, by region and name, with reasons",
+    )
+st.caption(
+    "Reasons, not scores: listed by region and name, never ranked. Each reason compares a "
+    "community with its own history or the program standard. Click a pin for its full story."
 )
 
 st.info(

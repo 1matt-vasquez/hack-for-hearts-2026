@@ -8,14 +8,14 @@ from streamlit.testing.v1 import AppTest
 ENTRY = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 PAGES = {
     "app_pages/dashboard.py": "Clinic dashboard",
-    "app_pages/impact.py": "Did it work?",
-    "app_pages/data_checks.py": "Data checks",
-    "app_pages/heat_map.py": "Heat map",
-    "app_pages/record.py": "Record a test",
+    "app_pages/impact.py": "Impact: testing & programs",
+    "app_pages/data_checks.py": "Data quality",
+    "app_pages/heat_map.py": "Where to look",
+    "app_pages/record.py": "Record a test (offline)",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
-    "app_pages/ask.py": "Ask",
+    "app_pages/ask.py": "Ask (demo)",
     "app_pages/about.py": "About",
 }
 
@@ -100,14 +100,15 @@ def test_compare_tests_shows_sensitivity():
     assert "Sensitivity" in labels and "Specificity" in labels
 
 
-def test_ask_without_key_falls_back():
+def test_demo_chat_answers_common_questions():
     at = _app()
     at.switch_page("app_pages/ask.py").run()
-    assert "Data summary" in at.code[0].value
-    at.chat_input[0].set_value("What stands out?").run()
-    assert not at.exception
+    assert not at.exception, at.exception
+    assert any("not live AI" in w.value for w in at.warning)
+    at.chat_input[0].set_value("Where should we send support?").run()
+    assert not at.exception, at.exception
     replies = [m for m in at.chat_message if m.name == "assistant"]
-    assert replies and "No API key set." in replies[-1].markdown[0].value
+    assert replies and "not ranked" in replies[-1].markdown[0].value
 
 
 # --- review fixes: the default "positive" choice must give the true rate ---

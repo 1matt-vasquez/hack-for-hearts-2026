@@ -11,7 +11,7 @@ except ImportError:  # run from inside clinic_followup/
     import ausmap
 
 
-def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=None, tiles=None):
+def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=None, tiles=None, insights=None, region_insights=None):
     """Return one HTML page for st.iframe.
 
     value: the numeric column shown on the pins, such as "count". Region pins show its sum.
@@ -40,4 +40,4 @@ def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=
     ]
     regions = points.groupby("health_region")[value].sum().map(text)
     top = ausmap.density_grid(points)[2].max() if len(points) else 1
-    return ausmap.build_map(points, regions, top, tiles, focus)
+    return ausmap.build_map(points, regions, top, tiles, focus, insights, region_insights)

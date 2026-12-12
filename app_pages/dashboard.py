@@ -145,9 +145,9 @@ checks = {
 }
 with st.container(horizontal=True, vertical_alignment="center"):
     st.caption(
-        f"**Data checks:** {checks.get('Analyser messages sent twice', 0):,} duplicate analyser "
+        f"**Data quality:** {checks.get('Analyser messages sent twice', 0):,} duplicate analyser "
         f"messages counted once · {checks.get('Point-of-care runs with no result first time', 0):,}"
         f" tests needed a repeat run · {checks.get('Swabs not collected to protocol', 0):,} swabs "
         f"off protocol · {stop_note}synthetic data, a person checks before acting."
     )
-    st.page_link("app_pages/data_checks.py", label="See data checks", icon=":material/fact_check:")
+    st.page_link("app_pages/data_checks.py", label="See data quality", icon=":material/fact_check:")

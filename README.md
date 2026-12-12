@@ -24,7 +24,7 @@ Our team's project for **Hack for Hearts** (AI Disrupt Summit 2026, Perth, 12 De
 
 `data/trial/` is the organisers' synthetic dataset, copied unchanged from [perth-ai/hack-for-hearts-data](https://github.com/perth-ai/hack-for-hearts-data) (commit `feca834`). Credit: **Hack for Hearts synthetic dataset, Interfuze**, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); see `data/trial/LICENSE` and `data/trial/README.md`. It is not real clinical or trial data and must not be used to compare, rank or describe real places.
 
-The **Heat map** uses Mathew's zoomable map (`app/ausmap/`, from the `clinic-followup-app` branch, copied unchanged), built with [Leaflet](https://leafletjs.com) (BSD-2, licence in `app/ausmap/assets/leaflet/`). Street tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, or Google Maps with a `GOOGLE_MAPS_API_KEY` that has the **Map Tiles API** on. Its outline of Australia comes from Natural Earth (public domain) and holds shapes only, no records.
+The **Where to look** map uses Mathew's zoomable map (`app/ausmap/`, from the `clinic-followup-app` branch; we added the slide-out insights panel), built with [Leaflet](https://leafletjs.com) (BSD-2, licence in `app/ausmap/assets/leaflet/`). Street tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, or Google Maps with a `GOOGLE_MAPS_API_KEY` that has the **Map Tiles API** on. Its outline of Australia comes from Natural Earth (public domain) and holds shapes only, no records.
 
 **This is the only data the app uses.** The sidebar loads all 19 tables from `data/trial/`, and every page reads them. There's no other sample and no upload.
 
@@ -40,14 +40,14 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 | Page | What it does |
 |---|---|
 | **Clinic dashboard** | Opens first. Tests, positive rate and time to treatment each month, for a region or one community, with a plain-English summary of the last complete month and the data problems shown openly. |
-| **Did it work?** | Point-of-care testing against communities without it yet, same months: same-day treatment, positives never treated, the jump at each start month, and ARF (too few to tell). Also all six modelled programs, each compared with regions without it. |
-| **Heat map** | Where positives are above each place's own usual, this month and predicted for the next three. Works without internet (no background map). Shows how good the prediction is. |
-| **Data checks** | Communities going quiet against their own history, and analysers or swab collection clearly off the program's standard. |
-| **Record a test** | Offline mode: record a test with no connection; it waits on the laptop and syncs to the health service's store, never counted twice. |
+| **Impact: testing & programs** | Point-of-care testing against communities without it yet, same months: same-day treatment, positives never treated, the jump at each start month, and ARF (too few to tell). Also all six modelled programs, each compared with regions without it. |
+| **Where to look** | Where positives are above each place's own usual, this month and predicted for the next three. Works without internet (no background map). Shows how good the prediction is. |
+| **Data quality** | Communities going quiet against their own history, and analysers or swab collection clearly off the program's standard. |
+| **Record a test (offline)** | Offline mode: record a test with no connection; it waits on the laptop and syncs to the health service's store, never counted twice. |
 | **Data** | Any of the organisers' tables (pick it in the sidebar): shape, inferred column types, missing values and a chart for any column. |
 | **Where & when** | Tests and results by place and over time, for the health service. Places are listed by name and never ranked or flagged; places with few results show only their test count. Shows a map when there are latitude/longitude columns. |
 | **Compare tests** | A quick test against a reference test: sensitivity, specificity, PPV, NPV and agreement, with 95% intervals, overall and by group. |
-| **Ask** | A row-free summary of the data you can paste into Claude. With `ANTHROPIC_API_KEY` set, it becomes a live chat. |
+| **Ask (demo)** | Common questions with pre-written answers filled from the data: where to send support, what's working, what's quiet, what's next. Not live AI. |
 | **About** | The problem, who it's for, where a person says yes, how we used the data, data sovereignty, who we spoke to. |
 
 ## Test it
