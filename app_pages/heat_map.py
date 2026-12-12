@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
@@ -17,10 +18,12 @@ from app.core.heat import (
     backtest,
     density_image,
     heat_points,
+    land_mask,
     map_counts,
     predict_positives,
     season_index,
 )
+from app.core.offline import is_online
 from app.core.silver import community_months
 
 tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
@@ -32,14 +35,15 @@ if "trial_tests" not in tables:
     st.stop()
 
 OUTLINE = Path(__file__).resolve().parents[1] / "app" / "assets" / "australia_states.geojson"
-EARTH = [
-    [243, 232, 214],
-    [231, 207, 170],
-    [214, 174, 124],
-    [189, 134, 80],
-    [150, 88, 44],
-    [108, 48, 20],
+EARTH: list[tuple[int, int, int]] = [
+    (254, 232, 170),
+    (250, 196, 110),
+    (236, 140, 60),
+    (206, 84, 32),
+    (150, 40, 20),
+    (95, 20, 10),
 ]
+CELL = 0.1  # degrees per heat pixel
 
 
 BOUNDS = (110.0, -45.0, 156.0, -9.0)  # west, south, east, north
@@ -50,13 +54,36 @@ def _outline() -> dict:
     return json.loads(OUTLINE.read_text(encoding="utf-8"))
 
 
+@st.cache_data(show_spinner=False)
+def _land() -> np.ndarray:
+    """Which heat pixels are on land (worked out once)."""
+    west, south, east, north = BOUNDS
+    lons = west + CELL * (np.arange(round((east - west) / CELL)) + 0.5)
+    lats = north - CELL * (np.arange(round((north - south) / CELL)) + 0.5)
+    return land_mask(*np.meshgrid(lons, lats), _outline())
+
+
 @st.cache_data(show_spinner=False, max_entries=64)
 def _heat_png(points: pd.DataFrame) -> str:
-    """Smoothed density, stepped into earth-tone bands and clipped to land, as a PNG data URL."""
-    img = density_image(points, BOUNDS, _outline(), cell=0.2, sigma=1.5)
+    """Smoothed density with a fading warm colour ramp, clipped to land, as a PNG data URL."""
+    img = density_image(
+        points,
+        BOUNDS,
+        _outline(),
+        cell=CELL,
+        sigma=1.3,
+        bands=EARTH,
+        smooth=True,
+        mask=_land(),
+    )
     buf = io.BytesIO()
     Image.fromarray(img, mode="RGBA").save(buf, format="PNG", optimize=True)
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+@st.cache_data(show_spinner=False, ttl=60)
+def _online() -> bool:
+    return is_online()
 
 
 @st.cache_data(show_spinner="Building the map...")
@@ -149,11 +176,22 @@ with left:
         "opacity:0.75'><span>Fewer</span><span>More</span></div>"
     )
     st.caption("Each dot is an invented community. Point at a dot to see its count.")
+    street = (
+        st.segmented_control(
+            "Background",
+            ["Street map", "Outline (offline)"],
+            default="Street map" if _online() else "Outline (offline)",
+            required=True,
+            key="map_background",
+            help="The street map needs internet. The outline is built in and always works.",
+        )
+        == "Street map"
+    )
     st.metric(total_label, total)
 
 with right:
     ocean = [{"polygon": [[105, -47], [160, -47], [160, -7], [105, -7]]}]
-    layers = [
+    backdrop = [
         pdk.Layer(
             "PolygonLayer",
             ocean,
@@ -170,6 +208,9 @@ with right:
             stroked=True,
             filled=True,
         ),
+    ]
+    layers = [
+        *([] if street else backdrop),
         pdk.Layer(
             "BitmapLayer",
             image="'"
@@ -182,11 +223,11 @@ with right:
             "ScatterplotLayer",
             pts,
             get_position=["lon", "lat"],
-            get_radius=18000,
-            radius_min_pixels=4,
-            get_fill_color=[25, 45, 52],
+            get_radius=14000,
+            radius_min_pixels=3,
+            get_fill_color=[35, 40, 45, 220],
             get_line_color=[255, 255, 255],
-            line_width_min_pixels=1.5,
+            line_width_min_pixels=1,
             stroked=True,
             pickable=True,
         ),
@@ -195,7 +236,8 @@ with right:
         pdk.Deck(
             layers=layers,
             initial_view_state=pdk.ViewState(latitude=-26.0, longitude=134.0, zoom=3.35),
-            map_provider=None,
+            map_provider="carto" if street else None,
+            map_style="light" if street else None,
             tooltip={"text": "{community}\n{label}"},
         ),
         height=600,

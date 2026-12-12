@@ -179,9 +179,13 @@ def density_image(
     sigma: float = 1.6,
     bands: list[tuple[int, int, int]] = EARTH_BANDS,
     floor: float = 0.06,
+    smooth: bool = False,
+    mask: np.ndarray | None = None,
 ) -> np.ndarray:
     """An RGBA image (north row first) of weighted point density, smoothed with a Gaussian of
-    `sigma` degrees, stepped into colour bands like a contour map, and clipped to land."""
+    `sigma` degrees and clipped to land. Stepped into colour bands like a contour map, or with
+    `smooth`, a continuous colour ramp that fades out at the edges (for laying over a map).
+    Pass a precomputed land `mask` (same grid) to save time on repeat draws."""
     west, south, east, north = bounds
     lons = west + cell * (np.arange(round((east - west) / cell)) + 0.5)
     lats = north - cell * (np.arange(round((north - south) / cell)) + 0.5)
@@ -194,10 +198,20 @@ def density_image(
     if dens.max() <= 0:
         return img
     level = dens / dens.max()
-    show = (level >= floor) & land_mask(grid_lon, grid_lat, outline)
+    land = mask if mask is not None else land_mask(grid_lon, grid_lat, outline)
+    show = (level >= floor) & land
+    palette = np.array(bands, dtype=float)
+    if smooth:
+        t = np.clip((level - floor) / (1 - floor), 0, 1) ** 0.7  # lift the mid tones
+        pos = t * (len(bands) - 1)
+        lo = np.floor(pos).astype(int).clip(0, len(bands) - 2)
+        frac = (pos - lo)[..., None]
+        img[..., :3] = (palette[lo] * (1 - frac) + palette[lo + 1] * frac).astype(np.uint8)
+        fade = np.clip((level - floor) / 0.35, 0, 1) ** 0.8
+        img[..., 3] = np.where(show, 40 + 195 * fade, 0).astype(np.uint8)
+        return img
     edges = np.linspace(floor, 1.0, len(bands) + 1)[1:-1]
     which = np.digitize(level, edges)
-    palette = np.array(bands, dtype=np.uint8)
-    img[..., :3] = palette[which]
+    img[..., :3] = palette[which].astype(np.uint8)
     img[..., 3] = np.where(show, 215, 0).astype(np.uint8)
     return img

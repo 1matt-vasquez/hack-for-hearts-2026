@@ -158,3 +158,23 @@ def test_density_image_is_clipped_to_land_and_peaks_at_heavy_points():
     assert (
         img[px(123, -23)][2] < img[px(128, -27)][2] or alpha[px(128, -27)] == 0
     )  # darker at the heavy point
+
+
+def test_smooth_density_fades_out_from_the_peak():
+    from app.core.heat import density_image, land_mask
+
+    pts = pd.DataFrame({"lon": [125.0], "lat": [-25.0], "weight": [5.0]})
+    bounds = (115.0, -35.0, 135.0, -15.0)
+    outline = _square_outline()
+    img = density_image(pts, bounds, outline, cell=0.5, sigma=1.5, smooth=True)
+    alpha = img[..., 3].astype(int)
+    peak, mid, edge = alpha[20, 20], alpha[20, 23], alpha[20, 26]  # 0, 1.5 and 3 degrees east
+    assert peak >= mid > edge > 0  # solid core, fading edge
+    rgb = img[..., :3].astype(int).sum(axis=-1)
+    assert rgb[20, 20] < rgb[20, 23] < rgb[20, 26]  # darker towards the peak
+    # a precomputed land mask gives the same picture
+    lons = 115.0 + 0.5 * (np.arange(40) + 0.5)
+    lats = -15.0 - 0.5 * (np.arange(40) + 0.5)
+    mask = land_mask(*np.meshgrid(lons, lats), outline)
+    same = density_image(pts, bounds, outline, cell=0.5, sigma=1.5, smooth=True, mask=mask)
+    assert (same == img).all()

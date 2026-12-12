@@ -315,3 +315,10 @@ def test_heat_map_every_show_option_renders():
     for option in radio.options:
         at.radio(key="map_show").set_value(option).run()
         assert not at.exception, f"{option}: {at.exception}"
+
+
+def test_heat_map_outline_background_renders():
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    at.segmented_control(key="map_background").set_value("Outline (offline)").run()
+    assert not at.exception, at.exception
