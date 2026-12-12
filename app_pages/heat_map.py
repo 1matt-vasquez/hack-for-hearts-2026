@@ -75,7 +75,15 @@ future_months = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
 
 with st.sidebar:
     st.subheader("Map", anchor=False)
-    show = st.radio("Show", list(SHOW), format_func=lambda k: SHOW[k], key="map_show")
+    # Opens on positive tests, the only view with predicted months, so the slider reaches
+    # three months ahead and starts on the first predicted month.
+    show = st.radio(
+        "Show",
+        list(SHOW),
+        index=list(SHOW).index("positives"),
+        format_func=lambda k: SHOW[k],
+        key="map_show",
+    )
     layers = st.segmented_control(
         "On the map",
         ["Numbers", "Heat", "Both"],
@@ -107,7 +115,7 @@ with st.sidebar:
     when = st.select_slider(
         "When",
         options=options,
-        value=options[0] if show != "rising" else months[-1],
+        value=months[-1] if show == "rising" else future[0] if future else options[0],
         format_func=lambda o: label[o],
         key=f"map_when_{show}",
         help="Slide through every month in the data. For positive tests the last three "

@@ -370,9 +370,19 @@ def test_heat_map_layers_and_time_slider():
 def test_heat_map_positive_rate_shows_percent():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
-    assert at.radio(key="map_show").value == "rate"  # opens on the rate, not raw counts
+    at.radio(key="map_show").set_value("rate").run()
     total = next(m.value for m in at.metric if m.label.startswith("Positive rate"))
     assert total.endswith("%")
+
+
+def test_heat_map_opens_on_first_predicted_month():
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    assert at.radio(key="map_show").value == "positives"
+    when = at.select_slider(key="map_when_positives")
+    future = [o for o in when.options if "predicted" in str(o)]
+    assert len(future) == 3  # the slider reaches three months ahead
+    assert at.metric and any(m.label.startswith("Predicted positives") for m in at.metric)
 
 
 def test_floating_chat_clear_empties_it():
