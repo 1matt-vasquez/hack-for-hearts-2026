@@ -22,10 +22,21 @@ from app.core.data import (
     is_yes_no,
     load_folder_tables,
 )
+from app.core.offline import as_trial_rows, synced
 from app.core.trial import count_duplicate_hl7, is_trial, trial_tests
 
 DISCLAIMER = "Decision support on synthetic data, not a diagnosis."
 SOURCE = "github.com/perth-ai/hack-for-hearts-data"
+
+
+def outbox_dir() -> Path:
+    """This laptop's outbox of tests recorded offline ($OUTBOX_DIR, else data/outbox)."""
+    return Path(os.environ.get("OUTBOX_DIR") or DEFAULT_DATA_DIR.parent / "outbox")
+
+
+def shared_dir() -> Path:
+    """Stand-in for the health service's shared store ($SHARED_DIR, else data/shared)."""
+    return Path(os.environ.get("SHARED_DIR") or DEFAULT_DATA_DIR.parent / "shared")
 
 
 def data_dir() -> Path:
@@ -80,9 +91,20 @@ def sidebar_data_picker() -> None:
                 f"{SOURCE}.",
                 title="Data missing",
             )
+        recorded = synced(shared_dir())
+        if recorded and "trial_tests" in tables and "communities" in tables:
+            extra = as_trial_rows(
+                pd.DataFrame(recorded), tables["communities"], tables.get("regions")
+            )
+            tables = {
+                **tables,
+                "trial_tests": pd.concat([tables["trial_tests"], extra], ignore_index=True),
+            }
         st.session_state["tables"] = tables
         if tables:
             st.selectbox("Active table", list(tables), key="active_table")
+        if recorded:
+            st.caption(f"Includes {len(recorded):,} tests recorded in clinics and synced.")
         st.caption(
             f"The organisers' synthetic dataset ({SOURCE}). Every record is made up by a "
             "script: no real people."

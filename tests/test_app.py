@@ -11,6 +11,7 @@ PAGES = {
     "app_pages/impact.py": "Did it work?",
     "app_pages/data_checks.py": "Data checks",
     "app_pages/heat_map.py": "Heat map",
+    "app_pages/record.py": "Record a test",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
@@ -283,3 +284,24 @@ def test_every_modelled_program_renders():
     reporting = next(o for o in picker.options if "Reporting" in o)
     at.selectbox(key="program_pick").select(reporting).run()
     assert any("not in disease" in w.value for w in at.warning)
+
+
+def test_record_offline_then_sync_updates_dashboard(monkeypatch):
+    import app.core.offline as offline
+
+    monkeypatch.setattr(offline, "is_online", lambda *a, **k: True)
+    at = _app()
+    before = len(at.session_state["tables"]["trial_tests"])
+    at.switch_page("app_pages/record.py").run()
+    assert not at.exception, at.exception
+    at.toggle(key="work_offline").set_value(True).run()
+    at.button[0].click().run()  # Save (form submit)
+    assert not at.exception, at.exception
+    assert any("Waiting to sync: 1" in s.value for s in at.subheader)
+    sync_button = next(b for b in at.button if "Sync" in b.label)
+    assert sync_button.disabled  # offline: can't sync
+    at.toggle(key="work_offline").set_value(False).run()
+    next(b for b in at.button if "Sync" in b.label).click().run()
+    assert not at.exception, at.exception
+    assert any("Waiting to sync: 0" in s.value for s in at.subheader)
+    assert len(at.session_state["tables"]["trial_tests"]) == before + 1

@@ -38,6 +38,13 @@ page = st.navigation(
             "second look. Prompts to ask about, never verdicts.",
         ),
         st.Page(
+            "app_pages/record.py",
+            title="Record a test",
+            icon=":material/cloud_off:",
+            help="Offline mode: record a test with no connection; it syncs to the shared "
+            "store when the connection is back, never counted twice.",
+        ),
+        st.Page(
             "app_pages/data.py",
             title="Data",
             icon=":material/table_view:",

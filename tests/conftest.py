@@ -37,3 +37,10 @@ def trial_joined(trial_tables) -> pd.DataFrame:
     from app.core.trial import trial_tests
 
     return trial_tests(trial_tables)
+
+
+@pytest.fixture(autouse=True)
+def offline_dirs(tmp_path_factory, monkeypatch):
+    """Keep tests away from the real outbox and shared store."""
+    monkeypatch.setenv("OUTBOX_DIR", str(tmp_path_factory.mktemp("outbox")))
+    monkeypatch.setenv("SHARED_DIR", str(tmp_path_factory.mktemp("shared")))

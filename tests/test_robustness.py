@@ -13,6 +13,7 @@ PAGES = [
     "app_pages/impact.py",
     "app_pages/data_checks.py",
     "app_pages/heat_map.py",
+    "app_pages/record.py",
     "app_pages/data.py",
     "app_pages/where_when.py",
     "app_pages/compare_tests.py",

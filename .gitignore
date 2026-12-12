@@ -37,3 +37,7 @@ artifacts/
 
 # Notes from conversations (transcripts, names): kept off the public repo
 docs/private/
+
+# Offline mode: this laptop's outbox and the demo's stand-in shared store (made-up entries)
+data/outbox/
+data/shared/
