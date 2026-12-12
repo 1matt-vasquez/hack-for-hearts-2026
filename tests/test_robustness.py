@@ -10,6 +10,8 @@ from streamlit.testing.v1 import AppTest
 ENTRY = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 PAGES = [
     "app_pages/dashboard.py",
+    "app_pages/impact.py",
+    "app_pages/data_checks.py",
     "app_pages/data.py",
     "app_pages/where_when.py",
     "app_pages/compare_tests.py",

@@ -20,6 +20,20 @@ page = st.navigation(
             "community, with a plain-English read-out and the data problems shown openly.",
         ),
         st.Page(
+            "app_pages/impact.py",
+            title="Did it work?",
+            icon=":material/query_stats:",
+            help="Did point-of-care testing speed up treatment? Communities that had it against "
+            "communities that did not have it yet, in the same months.",
+        ),
+        st.Page(
+            "app_pages/data_checks.py",
+            title="Data checks",
+            icon=":material/fact_check:",
+            help="Communities going quiet against their own history, and data that needs a "
+            "second look. Prompts to ask about, never verdicts.",
+        ),
+        st.Page(
             "app_pages/data.py",
             title="Data",
             icon=":material/table_view:",

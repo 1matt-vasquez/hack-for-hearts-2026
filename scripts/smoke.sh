@@ -26,7 +26,7 @@ else
   trap '"${PW[@]}" close >/dev/null 2>&1 || true' EXIT
 fi
 
-PAGES=("" "dashboard" "data" "where_when" "compare_tests" "ask" "about")
+PAGES=("" "dashboard" "impact" "data_checks" "data" "where_when" "compare_tests" "ask" "about")
 
 "${PW[@]}" open "$URL" >/dev/null
 "${PW[@]}" resize 1280 900 >/dev/null

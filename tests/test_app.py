@@ -8,6 +8,8 @@ from streamlit.testing.v1 import AppTest
 ENTRY = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 PAGES = {
     "app_pages/dashboard.py": "Clinic dashboard",
+    "app_pages/impact.py": "Did it work?",
+    "app_pages/data_checks.py": "Data checks",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
@@ -241,3 +243,20 @@ def test_dashboard_without_trial_data_explains():
     at.switch_page("app_pages/dashboard.py").run()
     assert not at.exception
     assert any("trial data" in i.value for i in at.info)
+
+
+@pytest.mark.parametrize("page", ["app_pages/impact.py", "app_pages/data_checks.py"])
+def test_silver_pages_on_tiny_trial(tmp_path, monkeypatch, page):
+    _write_tiny_trial(tmp_path)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    at = _app()
+    at.switch_page(page).run()
+    assert not at.exception, at.exception
+
+
+def test_silver_pages_explain_without_trial_data():
+    at = _app()
+    for page in ("app_pages/impact.py", "app_pages/data_checks.py"):
+        at.switch_page(page).run()
+        assert not at.exception
+        assert any("trial data" in i.value for i in at.info)

@@ -72,6 +72,7 @@ def trial_tests(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
         out["community_id"].map(comm.set_index("community_id")["poct_start_date"]), errors="coerce"
     )
     out["poct_live"] = _yes_no(start.notna() & (out["visit_date"] >= start))
+    out["poct_start"] = start
 
     if "gas_treatment" in tables:
         tr = tables["gas_treatment"].rename(columns={"treated_for_gas_skin_infection": "treated"})
