@@ -223,3 +223,34 @@ def density_image(
     img[..., :3] = palette[which].astype(np.uint8)
     img[..., 3] = np.where(show, 215, 0).astype(np.uint8)
     return img
+
+
+def onto_land(
+    points: pd.DataFrame,
+    outline: dict,
+    max_shift: float = 1.5,
+    step: float = 0.05,
+    margin: float = 0.1,
+) -> pd.DataFrame:
+    """For display only: move points that fall in the sea to the nearest spot a little inland.
+    The organisers' invented communities have rough locations; this keeps dots off the ocean.
+    Points already on land are untouched. Adds a `moved` column."""
+    out = points.copy()
+    lon = out["lon"].to_numpy(dtype=float, copy=True)
+    lat = out["lat"].to_numpy(dtype=float, copy=True)
+    on = land_mask(lon, lat, outline)
+    moved = np.zeros(len(out), dtype=bool)
+    offsets = np.arange(-max_shift, max_shift + step / 2, step)
+    dx, dy = np.meshgrid(offsets, offsets)
+    order = np.argsort((dx**2 + dy**2).ravel())
+    dx, dy = dx.ravel()[order], dy.ravel()[order]
+    for i in np.where(~on)[0]:
+        cx, cy = lon[i] + dx, lat[i] + dy
+        ok = land_mask(cx, cy, outline)
+        for ox, oy in ((margin, 0), (-margin, 0), (0, margin), (0, -margin)):
+            ok &= land_mask(cx + ox, cy + oy, outline)
+        if ok.any():
+            j = int(np.argmax(ok))  # candidates are sorted nearest first
+            lon[i], lat[i], moved[i] = cx[j], cy[j], True
+    out["lon"], out["lat"], out["moved"] = lon, lat, moved
+    return out

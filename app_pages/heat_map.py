@@ -1,6 +1,7 @@
 """Gold: where the records are, where Strep A is rising above its own usual, and where it may
 rise next. Drawn on a bundled outline of Australia, so it works with no internet."""
 
+import json
 import math
 from typing import Any, cast
 
@@ -17,6 +18,7 @@ from app.core.features import (
 from app.core.heat import (
     heat_points,
     map_counts,
+    onto_land,
 )
 from app.pipeline import map_state
 
@@ -37,6 +39,20 @@ def _group_check(_f: pd.DataFrame, n_rows: int) -> pd.DataFrame:
     del n_rows
     last = _f["month"].max()
     return group_check(_f, [last - pd.DateOffset(months=k) for k in (11, 5, 2)])
+
+
+@st.cache_data(show_spinner=False)
+def _on_land(communities: pd.DataFrame) -> pd.DataFrame:
+    """Display positions: invented communities whose rough location falls in the sea are
+    nudged just onto land. The data itself is unchanged."""
+    states = json.loads((ausmap.ASSETS / "australia_states.json").read_text())
+    outline = {
+        "features": [
+            {"geometry": {"type": "MultiPolygon", "coordinates": s["polygons"]}} for s in states
+        ]
+    }
+    shown = onto_land(communities[["community_id", "lon", "lat"]], outline)
+    return shown.set_index("community_id")[["lat", "lon", "moved"]]
 
 
 state = map_state(tables)
@@ -182,6 +198,11 @@ with st.sidebar:
         key=f"map_focus_{show}",
     )
 
+spots = _on_land(tables["communities"])
+pts = pts.assign(
+    lat=pts["community_id"].map(spots["lat"]).fillna(pts["lat"]),
+    lon=pts["community_id"].map(spots["lon"]).fillna(pts["lon"]),
+)
 st.iframe(
     heat_map_html(
         pts,
@@ -231,7 +252,9 @@ st.caption(
 st.info(
     "**This map shows synthetic data.** The communities are invented. More colour means more "
     "records, which depends on how many people live there and how many are tested. Do not use "
-    "it to compare or rank real places. A person checks anything here before acting.",
+    "it to compare or rank real places. A person checks anything here before acting. "
+    f"{int(spots['moved'].sum())} invented communities whose rough location falls in the sea "
+    "are drawn just inland; the data is unchanged.",
     icon=":material/map:",
 )
 

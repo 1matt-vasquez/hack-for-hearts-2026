@@ -195,3 +195,15 @@ def test_map_counts_one_month():
     )
     out = map_counts({}, tests, "positives", month=pd.Timestamp("2025-03-01"))
     assert out["count"].tolist() == [1]
+
+
+def test_onto_land_moves_only_points_in_the_sea():
+    from app.core.heat import land_mask, onto_land
+
+    outline = _square_outline()  # land: lon 120-130, lat -30 to -20
+    pts = pd.DataFrame({"lon": [125.0, 131.0], "lat": [-25.0, -25.0]})
+    out = onto_land(pts, outline)
+    assert out.loc[0, ["lon", "lat"]].tolist() == [125.0, -25.0]  # on land: untouched
+    assert 129.0 < out.loc[1, "lon"] < 130.0  # in the sea: nudged just inside the coast
+    assert land_mask(out["lon"].to_numpy(), out["lat"].to_numpy(), outline).all()
+    assert out["moved"].tolist() == [False, True]
