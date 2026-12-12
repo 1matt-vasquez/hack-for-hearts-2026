@@ -75,7 +75,7 @@ Answer in one or two sentences, then stop. The driver takes data and tech questi
 | **Where's the AI?** | The prediction is a machine-learning model trained only on community-level monthly counts, never on people. The chat on **Ask (demo)** has pre-written answers filled with live numbers: not live AI, on purpose, so it works offline and nothing leaves the laptop. |
 | **What would real data need?** | Analyser results flowing in, treatment records checked against clinic notes, and the community's say in what's shown. |
 | **Did you talk to community?** | We spoke to the Strep A skin-sore trial team today, not to community members, and we say so. A pilot starts with the health service setting the questions. |
-| **What's next?** | A six-month pilot with one community-controlled health service, running alongside how they work now (see `pilot-plan.md`). |
+| **What's next?** | A six-month pilot with one community-controlled health service, running alongside how they work now. |
 
 ## Where the numbers come from
 

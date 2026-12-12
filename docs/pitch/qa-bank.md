@@ -39,7 +39,7 @@ Every number here comes from the organisers' synthetic dataset, as the app showe
    The trial team told us there's no way to see where Strep A is coming next, which is why we built **Where to look**. We didn't speak to community members today, and a pilot would start with them.
 
 10. **What's next?**
-    A six-month pilot with one community-controlled health service, running alongside how they work now. They set the questions and the data rules first (see `pilot-plan.md`).
+    A six-month pilot with one community-controlled health service, running alongside how they work now. They set the questions and the data rules first.
 
 ---
 
@@ -161,6 +161,9 @@ Very little to host: it runs on a laptop or a small server. The real cost is peo
 
 **Why you? Will you keep going?**
 We built a working tool in a day, and we want to take it to a pilot. The judges' choice coaching and grant help is exactly what we'd use it for.
+
+**What would the pilot look like?**
+Six months with one community-controlled health service. Month 1: they set the questions, the data rules and the ethics. Months 2 and 3: it runs alongside how they work now, at one or two clinics, with no change to clinical decisions. Months 4 to 6: we measure whether it helps and report back, and they decide whether to keep it, change it or stop.
 
 **What does success look like in a pilot?**
 More positives treated the same day, untreated positives followed up faster, and clinic staff saying it saves them time. The health service decides whether it's worth keeping.

@@ -41,7 +41,7 @@ make smoke, then commit.
 ## 2:15 Pitch from what we built
 ```
 Read docs/research/brief-notes.md, docs/research/domain-brief.md and the current app.
-Fill in docs/pitch/final-pitch.md (3 minutes, our demo story, only numbers we can show
+Fill in docs/pitch/pitch-script.md (2 minutes, our demo story, only numbers we can show
 on screen), the About page placeholders in app_pages/about.py, and the template deck
 (link in docs/overnight-report.md). Keep every bracketed placeholder we can't fill and
 list them.

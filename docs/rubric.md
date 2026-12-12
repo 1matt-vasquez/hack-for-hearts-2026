@@ -24,7 +24,7 @@ Judges score each criterion 1–5 (3 = solid, 5 = outstanding). The weights add 
 | **Safe and respectful by design** | 20 | A person checks or decides, with no verdicts on people or communities. Framed by strengths, designed as if communities own their data, and shaped by Aboriginal health perspectives the team sought during the day (ask a mentor or the Heart Foundation crew) | No ranking or scoring; [who we asked] | ◐ |
 | **Built and grown together** | 15 | Something that works, not slides. The whole team shaped and improved it through the day, with help from mentors or specialists (commit history shows it) | [team repo commits] | ✗ |
 | **Clear to a non-technical reader** | 10 | Plain words, labelled charts. A clinic manager gets the point in under a minute | Plain-language captions | ◐ |
-| **Ready to carry forward** | 10 | A next step and people keen to continue: a user to partner with, and a sense of what real data would need | pilot-plan.md | ◐ |
+| **Ready to carry forward** | 10 | A next step and people keen to continue: a user to partner with, and a sense of what real data would need | `docs/pitch/qa-bank.md` (pilot answers) | ◐ |
 
 ## C. Theme requirements (from the event page and HANDOFF)
 
@@ -43,7 +43,7 @@ Judges score each criterion 1–5 (3 = solid, 5 = outstanding). The weights add 
 | Judge | Likely questions | Our answer lives in |
 |---|---|---|
 | Prof Ray Mahoney (UQ / CSIRO; Chief Investigator, SToPPING ARF) | Does this fit how field teams and ACCHOs actually work? Is it clinically safe? Who controls the data? | `docs/pitch/qa-bank.md` §Clinical, §Sovereignty |
-| Mario D'Orazio (Heart Foundation) | Could this really launch? Who pays? Who's the partner? | `docs/pitch/pilot-plan.md`, `business-case.md` |
+| Mario D'Orazio (Heart Foundation) | Could this really launch? Who pays? Who's the partner? | `docs/pitch/qa-bank.md` (money and pilot) |
 | Alex Jenkins (WA Data Science Innovation Hub) | Is the data science sound: validation, leakage, small groups, bias? | §Data and model |
 | Lindsey Duncan (Interfuze) | Is it buildable, secure, maintainable, and the right use of AI? | §Tech |
 | More TBA | | |
