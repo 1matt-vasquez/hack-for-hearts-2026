@@ -1,20 +1,16 @@
 """Gold: where the records are, where Strep A is rising above its own usual, and where it may
 rise next. Drawn on a bundled outline of Australia, so it works with no internet."""
 
-import base64
-import io
-import json
 import math
 import os
-from pathlib import Path
 from typing import Any, cast
 
-import numpy as np
 import pandas as pd
-import pydeck as pdk
+import requests
 import streamlit as st
-from PIL import Image
 
+from app.ausmap import ausmap
+from app.ausmap.heat_map_adapter import heat_map_html
 from app.core.features import (
     GROUPS,
     SELECTED,
@@ -26,14 +22,11 @@ from app.core.features import (
 )
 from app.core.heat import (
     backtest,
-    density_image,
     heat_points,
-    land_mask,
     map_counts,
     predict_positives,
     season_index,
 )
-from app.core.offline import is_online
 from app.core.silver import community_months
 
 tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
@@ -43,57 +36,6 @@ if "trial_tests" not in tables:
         icon=":material/folder_open:",
     )
     st.stop()
-
-OUTLINE = Path(__file__).resolve().parents[1] / "app" / "assets" / "australia_states.geojson"
-EARTH: list[tuple[int, int, int]] = [
-    (254, 232, 170),
-    (250, 196, 110),
-    (236, 140, 60),
-    (206, 84, 32),
-    (150, 40, 20),
-    (95, 20, 10),
-]
-CELL = 0.1  # degrees per heat pixel
-
-
-BOUNDS = (110.0, -45.0, 156.0, -9.0)  # west, south, east, north
-
-
-@st.cache_data(show_spinner=False)
-def _outline() -> dict:
-    return json.loads(OUTLINE.read_text(encoding="utf-8"))
-
-
-@st.cache_data(show_spinner=False)
-def _land() -> np.ndarray:
-    """Which heat pixels are on land (worked out once)."""
-    west, south, east, north = BOUNDS
-    lons = west + CELL * (np.arange(round((east - west) / CELL)) + 0.5)
-    lats = north - CELL * (np.arange(round((north - south) / CELL)) + 0.5)
-    return land_mask(*np.meshgrid(lons, lats), _outline())
-
-
-@st.cache_data(show_spinner=False, max_entries=64)
-def _heat_png(points: pd.DataFrame) -> str:
-    """Smoothed density with a fading warm colour ramp, clipped to land, as a PNG data URL."""
-    img = density_image(
-        points,
-        BOUNDS,
-        _outline(),
-        cell=CELL,
-        sigma=1.3,
-        bands=EARTH,
-        smooth=True,
-        mask=_land(),
-    )
-    buf = io.BytesIO()
-    Image.fromarray(img, mode="RGBA").save(buf, format="PNG", optimize=True)
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-
-
-@st.cache_data(show_spinner=False, ttl=60)
-def _online() -> bool:
-    return is_online()
 
 
 def _google_key() -> str | None:
@@ -105,66 +47,13 @@ def _google_key() -> str | None:
     return key or os.environ.get("GOOGLE_MAPS_API_KEY") or None
 
 
-GOOGLE_STYLE = [
-    {"featureType": "poi", "stylers": [{"visibility": "off"}]},
-    {"featureType": "transit", "stylers": [{"visibility": "off"}]},
-    {"featureType": "road", "elementType": "labels", "stylers": [{"visibility": "off"}]},
-    {"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#ffffff"}]},
-    {"featureType": "road.local", "stylers": [{"visibility": "off"}]},
-    {"featureType": "administrative.land_parcel", "stylers": [{"visibility": "off"}]},
-    {"featureType": "landscape", "stylers": [{"color": "#f4f2ee"}]},
-    {"featureType": "water", "stylers": [{"color": "#dde6ea"}]},
-    {
-        "featureType": "administrative.province",
-        "elementType": "geometry.stroke",
-        "stylers": [{"color": "#b8a48f"}, {"weight": 1}],
-    },
-]
-
-
-def _google_map_html(key: str, heat_png: str, points: pd.DataFrame) -> str:
-    """A simplified Google map with our heat image laid over Australia and a dot per community.
-    Text from the data is passed as JSON and shown with textContent, never as HTML."""
-    west, south, east, north = BOUNDS
-    data = json.dumps(points.to_dict("records"))
-    return f"""<!doctype html><html><head><meta charset="utf-8">
-<style>html,body,#map{{height:100%;margin:0}} .tip{{font:13px system-ui,sans-serif}}</style>
-</head><body><div id="map"></div><script>
-const HEAT = {json.dumps(heat_png)};
-const POINTS = {data};
-const STYLE = {json.dumps(GOOGLE_STYLE)};
-function init() {{
-  const map = new google.maps.Map(document.getElementById("map"), {{
-    center: {{lat: -26.0, lng: 134.0}}, zoom: 4, styles: STYLE,
-    disableDefaultUI: true, zoomControl: true, gestureHandling: "cooperative"
-  }});
-  new google.maps.GroundOverlay(HEAT,
-    {{north: {north}, south: {south}, east: {east}, west: {west}}},
-    {{opacity: 0.95, clickable: false}}).setMap(map);
-  const info = new google.maps.InfoWindow();
-  for (const p of POINTS) {{
-    const m = new google.maps.Marker({{
-      position: {{lat: p.lat, lng: p.lon}}, map,
-      icon: {{path: google.maps.SymbolPath.CIRCLE, scale: 4, fillColor: "#23282d",
-              fillOpacity: 0.9, strokeColor: "#ffffff", strokeWeight: 1}}
-    }});
-    m.addListener("mouseover", () => {{
-      const box = document.createElement("div"); box.className = "tip";
-      const name = document.createElement("b"); name.textContent = p.community;
-      const line = document.createElement("div"); line.textContent = p.label;
-      box.append(name, line); info.setContent(box); info.open({{map, anchor: m}});
-    }});
-    m.addListener("mouseout", () => info.close());
-  }}
-}}
-window.gm_authFailure = () => {{
-  document.getElementById("map").textContent =
-    "Google Maps refused the API key. Check the Maps JavaScript API is enabled and the key "
-    + "allows this address.";
-}};
-</script>
-<script async src="https://maps.googleapis.com/maps/api/js?key={key}&callback=init&v=weekly">
-</script></body></html>"""
+@st.cache_data(show_spinner=False, ttl=43200)
+def _google_tiles(key: str) -> dict | None:
+    """A Google Map Tiles session (lasts up to a day; we refresh twice a day), or None."""
+    try:
+        return ausmap.google_tiles(key)
+    except (requests.RequestException, KeyError, ValueError):
+        return None
 
 
 @st.cache_data(show_spinner="Building the map...")
@@ -272,101 +161,64 @@ with st.sidebar:
             total = f"{hp['value'].sum():,.0f}"
 
     google_key = _google_key()
-    backgrounds = (["Google Maps"] if google_key else []) + ["Street map", "Outline (offline)"]
+    backgrounds = (["Google Maps"] if google_key else []) + ["Street map"]
     background = st.segmented_control(
         "Background",
         backgrounds,
-        default=backgrounds[0] if _online() else "Outline (offline)",
+        default=backgrounds[0],
         required=True,
         key="map_background",
-        help="Google Maps and the street map need internet. The outline is built in and always "
-        "works.",
+        help="Both need internet. With no connection the map shows the outline of Australia.",
     )
-    street = background == "Street map"
     if not google_key:
         st.caption(
-            "Google Maps: add `GOOGLE_MAPS_API_KEY` to `.streamlit/secrets.toml` to switch it on."
+            "Google Maps: add `GOOGLE_MAPS_API_KEY` (with the Map Tiles API on) to "
+            "`.streamlit/secrets.toml`."
         )
+    st.metric(total_label, total)
+    st.markdown(f"**{legend_title}**")
+    st.html(
+        "<div style='height:12px;border-radius:6px;background:linear-gradient(90deg,"
+        + ",".join(ausmap.RAMP)
+        + ")'></div><div style='display:flex;justify-content:space-between;"
+        "font-size:0.8rem;opacity:0.75'><span>Fewer</span><span>More</span></div>"
+    )
+    st.caption(
+        "Pins show the number. Click a region to zoom in; click a community for its card. "
+        "Counts under 5 show as <5."
+    )
+    names = pts.set_index("community_id")["community"].sort_values()
+    focus = st.selectbox(
+        "Find a community",
+        list(names.index),
+        index=None,
+        format_func=lambda c: names.get(c, c),
+        placeholder="All of Australia",
+        key=f"map_focus_{show}",
+    )
 
-with st.container(horizontal=True, vertical_alignment="center", gap="large"):
-    st.metric(total_label, total, border=True, width="content")
-    with st.container(width=320):
-        st.markdown(f"**{legend_title}**")
-        st.html(
-            "<div style='height:14px;border-radius:7px;background:linear-gradient(90deg,"
-            + ",".join(f"rgb({r},{g},{b})" for r, g, b in EARTH)
-            + ")'></div><div style='display:flex;justify-content:space-between;"
-            "font-size:0.8rem;opacity:0.75'><span>Fewer</span><span>More</span></div>"
-        )
-    st.caption("Each dot is an invented community. Point at a dot to see its count.")
-
-with st.container():
-    if background == "Google Maps" and google_key:
-        st.iframe(
-            _google_map_html(
-                google_key,
-                _heat_png(pts[["lon", "lat", "weight"]]),
-                pts[["community", "label", "lat", "lon"]],
-            ),
-            height=500,
-            alt=f"Google map of Australia showing {legend_title.lower()} around the invented "
-            "trial communities, as a heat overlay with a dot for each community",
-        )
-    ocean = [{"polygon": [[105, -47], [160, -47], [160, -7], [105, -7]]}]
-    backdrop = [
-        pdk.Layer(
-            "PolygonLayer",
-            ocean,
-            get_polygon="polygon",
-            get_fill_color=[214, 226, 230],
-            stroked=False,
-        ),
-        pdk.Layer(
-            "GeoJsonLayer",
-            _outline(),
-            get_fill_color=[250, 247, 242],
-            get_line_color=[160, 120, 90],
-            line_width_min_pixels=1,
-            stroked=True,
-            filled=True,
-        ),
-    ]
-    layers = [
-        *([] if street else backdrop),
-        pdk.Layer(
-            "BitmapLayer",
-            image="'"
-            + _heat_png(pts[["lon", "lat", "weight"]])
-            + "'",  # quoted: text, not a formula
-            bounds=list(BOUNDS),
-            opacity=1.0,
-        ),
-        pdk.Layer(
-            "ScatterplotLayer",
-            pts,
-            get_position=["lon", "lat"],
-            get_radius=14000,
-            radius_min_pixels=3,
-            get_fill_color=[35, 40, 45, 220],
-            get_line_color=[255, 255, 255],
-            line_width_min_pixels=1,
-            stroked=True,
-            pickable=True,
-        ),
-    ]
-    if background != "Google Maps":
-        st.pydeck_chart(
-            pdk.Deck(
-                layers=layers,
-                initial_view_state=pdk.ViewState(latitude=-26.0, longitude=134.0, zoom=3.35),
-                map_provider="carto" if street else None,
-                map_style="light" if street else None,
-                tooltip={"text": "{community}\n{label}"},
-            ),
-            height=500,
-            alt=f"Map of Australia with state borders showing {legend_title.lower()} around the "
-            "invented trial communities, as a heat layer with a dot for each community",
-        )
+predicted = show in ("rising", "predicted")
+tiles = _google_tiles(google_key) if background == "Google Maps" and google_key else None
+if background == "Google Maps" and google_key and tiles is None:
+    st.warning(
+        "Google refused the key (it needs the Map Tiles API), so the street map is shown.",
+        icon=":material/key_off:",
+    )
+st.iframe(
+    heat_map_html(
+        pts,
+        tables,
+        "value" if predicted else "count",
+        legend_title,
+        hide_small=not predicted,
+        decimals=1 if predicted else 0,
+        focus=focus,
+        tiles=tiles,
+    ),
+    height=560,
+    alt=f"Zoomable map of Australia: {legend_title.lower()}, with a pin for each region and, "
+    "closer in, each invented trial community",
+)
 
 st.info(
     "**This map shows synthetic data.** The communities are invented. More colour means more "

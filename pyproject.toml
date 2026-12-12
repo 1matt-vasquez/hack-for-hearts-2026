@@ -5,8 +5,10 @@ description = "Hack for Hearts 2026: reusable Streamlit base for an RHD-preventi
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.20.0",
+    "contourpy>=1.3",
     "fairlearn>=0.15.0",
     "pandas>=3.1.2",
+    "requests>=2.32",
     "scikit-learn>=1.10.0",
     "shap>=0.54.1",
     "streamlit>=1.68.0",
@@ -22,6 +24,8 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Mathew's map, copied unchanged from the clinic-followup-app branch.
+extend-exclude = ["app/ausmap"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -32,3 +36,7 @@ dev = [
     "ruff>=0.17.7",
     "ty>=1.4.0",
 ]
+
+[tool.ty.src]
+# Mathew's map is copied unchanged; its numpy/contourpy calls are not type-annotated.
+exclude = ["app/ausmap"]

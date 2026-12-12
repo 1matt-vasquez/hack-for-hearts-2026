@@ -317,14 +317,23 @@ def test_heat_map_every_show_option_renders():
         assert not at.exception, f"{option}: {at.exception}"
 
 
-def test_heat_map_outline_background_renders():
+def test_heat_map_find_a_community_renders():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
-    at.segmented_control(key="map_background").set_value("Outline (offline)").run()
+    box = at.selectbox(key="map_focus_positives")
+    box.select(box.options[0]).run()
     assert not at.exception, at.exception
 
 
 def test_heat_map_google_option_needs_a_key(monkeypatch):
+    import requests
+
+    import app.ausmap.ausmap as ausmap
+
+    def refuse(key):
+        raise requests.RequestException("fake: no network in tests")
+
+    monkeypatch.setattr(ausmap, "google_tiles", refuse)
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
     assert "Google Maps" not in at.segmented_control(key="map_background").options
@@ -334,6 +343,7 @@ def test_heat_map_google_option_needs_a_key(monkeypatch):
     assert "Google Maps" in at.segmented_control(key="map_background").options
     at.segmented_control(key="map_background").set_value("Google Maps").run()
     assert not at.exception, at.exception
+    assert any("Map Tiles API" in w.value for w in at.warning)  # fell back to the street map
 
 
 def test_heat_map_prediction_panel_and_group_check():
