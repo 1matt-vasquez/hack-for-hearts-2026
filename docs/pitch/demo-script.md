@@ -1,5 +1,7 @@
 # Two-minute demo script
 
+> **Superseded by [pitch-script.md](pitch-script.md)** (problem, how we solve it, demo; 2 minutes + 1 minute of questions). Use that one on stage.
+
 Run `make run` before you start, so the app is open on the **Clinic dashboard**. Say "synthetic data" and "a person decides" out loud. If the laptop won't connect to the HDMI in 15 seconds, they open the repo instead, so the README's hand-in section has to stand on its own.
 
 | Time | Screen | Say (about this much) |
