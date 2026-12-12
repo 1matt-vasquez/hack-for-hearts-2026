@@ -1,8 +1,22 @@
-# Hack for Hearts 2026: base app
+# Hack for Hearts 2026: a partner app for Strep A field testing
 
-A reusable Streamlit base for the **Hack for Hearts** hackathon (AI Disrupt Summit 2026, Perth, 12 Dec 2026). The theme is using AI to help prevent rheumatic heart disease (RHD), working alongside field teams that test for Strep A at the point of care in remote communities.
+Our team's project for **Hack for Hearts** (AI Disrupt Summit 2026, Perth, 12 Dec 2026): make Strep A data easier for a health service to **see, trust and act on**.
 
-**Our team's Hack for Hearts project.** The **Clinic dashboard** helps a clinic manager see Strep A testing, positive rates and time to treatment month by month, for a region or one community. It gives a plain-English read-out and shows the data's problems openly. It opens by default.
+## Hand-in
+
+- **What it does, in one line:** shows a health service where Strep A testing is happening, what it finds and how fast positives are treated; checks whether point-of-care testing and other programs made a difference; flags data that needs a second look and places rising above their own usual; and lets clinics record tests offline and sync later.
+- **Who it's for:**
+  - **Regional RHD teams and clinic managers** read the dashboard and heat map for their region, to decide where to follow up.
+  - **Clinic staff** record tests offline.
+  - **Trial and program teams** check what worked and which data to fix.
+- **Where a person says yes:** nothing decides anything about a person or a community (no patient scores, no triage, no ranking of places). The regional RHD team reviews every flag with the clinic before acting, and clinicians make every treatment decision.
+- **How we used the data:** only the organisers' synthetic dataset, unchanged.
+  - **Trusted:** the joins and the README's final-result rule.
+  - **Handled:** 39 duplicate analyser messages, 278 failed first runs, a half-month December, and small numbers.
+  - **Would not claim:** any effect on ARF, fewer unneeded treatments, or anything about real places. Predictions are a nudge, not a forecast.
+- **Results (synthetic):** with point-of-care testing, same-day treatment of positives went up 34 points (95% range 28–39), and positives never treated went down 6 points (2–10), compared in the same months with communities that didn't have it yet.
+- **Who we spoke to:** the Strep A skin-sore trial team (UQ). See the About page in the app.
+
 
 > **Synthetic data only.** Every record here is made up by a script. No real people, communities or trial data.
 
@@ -23,18 +37,16 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 
 | Page | What it does |
 |---|---|
+| **Clinic dashboard** | Opens first. Tests, positive rate and time to treatment each month, for a region or one community, with a plain-English summary of the last complete month and the data problems shown openly. |
+| **Did it work?** | Point-of-care testing against communities without it yet, same months: same-day treatment, positives never treated, the jump at each start month, and ARF (too few to tell). Also all six modelled programs, each compared with regions without it. |
+| **Heat map** | Where positives are above each place's own usual, this month and predicted for the next three. Works without internet (no background map). Shows how good the prediction is. |
+| **Data checks** | Communities going quiet against their own history, and analysers or swab collection clearly off the program's standard. |
+| **Record a test** | Offline mode: record a test with no connection; it waits on the laptop and syncs to the health service's store, never counted twice. |
 | **Data** | Any of the organisers' tables (pick it in the sidebar): shape, inferred column types, missing values and a chart for any column. |
 | **Where & when** | Tests and results by place and over time, for the health service. Places are listed by name and never ranked or flagged; places with few results show only their test count. Shows a map when there are latitude/longitude columns. |
 | **Compare tests** | A quick test against a reference test: sensitivity, specificity, PPV, NPV and agreement, with 95% intervals, overall and by group. |
 | **Ask** | A row-free summary of the data you can paste into Claude. With `ANTHROPIC_API_KEY` set, it becomes a live chat. |
-| **About** | Template for the problem, the user, the impact and the data-sovereignty note. |
-
-## Swap in the real data (on the day)
-
-1. Follow `docs/swap-in-checklist.md`.
-2. Check the **Data** page: are the column types right?
-3. On each page, pick the real columns. No code changes are needed to explore.
-4. Then specialise: rename pages, delete the ones that don't fit (each page is one file in `app_pages/`, listed in `streamlit_app.py`), and add the feature the brief asks for.
+| **About** | The problem, who it's for, where a person says yes, how we used the data, data sovereignty, who we spoke to. |
 
 ## Test it
 
