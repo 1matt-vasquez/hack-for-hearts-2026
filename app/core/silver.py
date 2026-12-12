@@ -56,28 +56,33 @@ def community_months(tests: pd.DataFrame) -> pd.DataFrame:
     return cm
 
 
-def _monthly_gap(cm: pd.DataFrame, min_pos: int) -> tuple[float, int]:
-    """Weighted mean over months of (live share - not-yet-live share) of same-day treatment."""
-    g = cm.groupby(["month", "live"])[["positives", "pos_same_day"]].sum().unstack("live")
+def _monthly_gap(cm: pd.DataFrame, min_pos: int, col: str = "pos_same_day") -> tuple[float, int]:
+    """Weighted mean over months of (live share - not-yet-live share) of `col` among positives."""
+    g = cm.groupby(["month", "live"])[["positives", col]].sum().unstack("live")
     if (True not in g["positives"].columns) or (False not in g["positives"].columns):
         return float("nan"), 0
     pos_l, pos_c = g["positives"][True], g["positives"][False]
     ok = (pos_l >= min_pos) & (pos_c >= min_pos)
     if not ok.any():
         return float("nan"), 0
-    gap = g["pos_same_day"][True][ok] / pos_l[ok] - g["pos_same_day"][False][ok] / pos_c[ok]
+    gap = g[col][True][ok] / pos_l[ok] - g[col][False][ok] / pos_c[ok]
     return float(np.average(gap, weights=pos_l[ok])), int(ok.sum())
 
 
 def did_same_day(
-    cm: pd.DataFrame, min_pos: int = 10, n_boot: int = 300, seed: int = 1
+    cm: pd.DataFrame,
+    min_pos: int = 10,
+    n_boot: int = 300,
+    seed: int = 1,
+    col: str = "pos_same_day",
 ) -> dict[str, float]:
-    """Difference in same-day treatment of positives, live vs not-yet-live, same months.
+    """Difference in a share of positives (default: treated the same day; `col` picks another,
+    e.g. "pos_untreated"), live vs not-yet-live, same months.
 
     Returns effect (as a share, e.g. 0.3 = 30 points), a 95% interval from re-sampling
     communities, the number of months compared, and plain before/after shares for context.
     """
-    effect, months = _monthly_gap(cm, min_pos)
+    effect, months = _monthly_gap(cm, min_pos, col)
     rng = np.random.default_rng(seed)
     comms = cm["community_id"].unique()
     by_comm = {c: df for c, df in cm.groupby("community_id")}
@@ -85,14 +90,14 @@ def did_same_day(
     for _ in range(n_boot):
         pick = rng.choice(comms, size=len(comms), replace=True)
         sample = pd.concat([by_comm[c].assign(community_id=f"{c}#{i}") for i, c in enumerate(pick)])
-        b, _ = _monthly_gap(sample, min_pos)
+        b, _ = _monthly_gap(sample, min_pos, col)
         if not np.isnan(b):
             boots.append(b)
     low, high = np.percentile(boots, [2.5, 97.5]) if boots else (np.nan, np.nan)
 
     def share(mask: pd.Series) -> float:
         pos = cm.loc[mask, "positives"].sum()
-        return float(cm.loc[mask, "pos_same_day"].sum() / pos) if pos else float("nan")
+        return float(cm.loc[mask, col].sum() / pos) if pos else float("nan")
 
     return {
         "effect": effect,

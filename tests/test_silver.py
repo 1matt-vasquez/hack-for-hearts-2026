@@ -136,3 +136,16 @@ def test_quiet_flags_catch_a_full_stop_at_a_small_community():
     hit = flags[flags["community"] == "Community J"]
     assert {pd.Timestamp("2024-03-01"), pd.Timestamp("2024-04-01")} <= set(hit["month"])
     assert hit["rule"].str.contains("No tests").any()
+
+
+def test_did_works_for_any_share_of_positives():
+    """The same comparison for 'positives never treated' (pos_untreated)."""
+    t = _tests(effect=0.0)
+    rng = np.random.default_rng(9)
+    live = t["poct_start"].notna() & (t["visit_date"] >= t["poct_start"])
+    pos = t["result"] == "Positive"
+    miss = pos & (rng.random(len(t)) < np.where(live, 0.05, 0.15))
+    t.loc[miss, "treated"] = "No"
+    res = did_same_day(community_months(t), n_boot=100, col="pos_untreated")
+    assert res["effect"] == pytest.approx(-0.10, abs=0.05)
+    assert res["high"] < 0

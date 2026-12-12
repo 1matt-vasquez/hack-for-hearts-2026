@@ -17,6 +17,11 @@ if "trial_tests" not in tables:
 
 
 @st.cache_data(show_spinner="Comparing communities...")
+def _untreated(tests: pd.DataFrame) -> dict:
+    return did_same_day(community_months(tests), col="pos_untreated")
+
+
+@st.cache_data(show_spinner="Comparing communities...")
 def _compare(tests: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     cm = community_months(tests)
     return did_same_day(cm), event_study(cm, window=12), cm
@@ -63,6 +68,31 @@ with st.container(border=True):
         f"Compared: {n_started} communities that started at different times, and {n_never} "
         "that never had it."
     )
+
+st.subheader("Positive results never treated", anchor=False)
+miss = _untreated(tests)
+with st.container(horizontal=True):
+    st.metric("With point-of-care testing", pct(miss["live_share"]), border=True)
+    st.metric("Same communities, before it started", pct(miss["before_share"]), border=True)
+    st.metric("Communities that never had it", pct(miss["never_share"]), border=True)
+    st.metric(
+        "Difference, same months",
+        f"{miss['effect'] * 100:+.0f} points",
+        border=True,
+        help=f"95% range {miss['low'] * 100:+.0f} to {miss['high'] * 100:+.0f} points.",
+    )
+st.markdown(
+    f"**The testing gap:** with lab culture the result comes days later, and some people with "
+    f"Strep A are never brought back for treatment. With point-of-care testing, about "
+    f"**{abs(miss['effect']) * 100:.0f} fewer in every 100 positives** went untreated, in the "
+    f"same months (likely between {abs(miss['high']) * 100:.0f} and "
+    f"{abs(miss['low']) * 100:.0f})."
+)
+st.caption(
+    "What this data does not show: the expert told us clinics often treat everyone without a "
+    "result. In this dataset about 14% of negative results were treated both before and after "
+    "point-of-care testing, so we make no claim about fewer unneeded injections."
+)
 
 st.subheader("What happened when testing started", anchor=False)
 st.caption(
