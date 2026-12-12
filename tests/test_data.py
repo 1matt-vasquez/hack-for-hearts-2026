@@ -186,3 +186,33 @@ def test_infer_roles_flags_hospital_identifiers():
     roles = infer_roles(df)
     assert {roles[c] for c in ["urn", "mrn", "encounter_no", "patient_id"]} == {"id"}
     assert roles["paid"] == "binary"
+
+
+# --- the organisers' data: a folder of linked CSVs ---
+
+
+def test_load_folder_tables_reads_nested_csvs(tmp_path):
+    from app.core.data import load_folder_tables
+
+    (tmp_path / "gas").mkdir()
+    (tmp_path / "gas" / "gas_visits.csv").write_text("visit_id,community_id\nV1,C1\nV2,C2\n")
+    (tmp_path / "communities.csv").write_text("community_id,region\nC1,North\nC2,South\n")
+    (tmp_path / "notes.txt").write_text("not a table")
+    tables = load_folder_tables(tmp_path)
+    assert set(tables) == {"gas_visits", "communities"}
+    assert list(tables["gas_visits"].columns) == ["visit_id", "community_id"]
+
+
+def test_load_folder_tables_keeps_same_named_files_apart(tmp_path):
+    from app.core.data import load_folder_tables
+
+    for sub in ("a", "b"):
+        (tmp_path / sub).mkdir()
+        (tmp_path / sub / "results.csv").write_text("x\n1\n")
+    assert set(load_folder_tables(tmp_path)) == {"a/results", "b/results"}
+
+
+def test_load_folder_tables_missing_folder_is_empty(tmp_path):
+    from app.core.data import load_folder_tables
+
+    assert load_folder_tables(tmp_path / "nope") == {}

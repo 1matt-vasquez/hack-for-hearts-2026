@@ -151,3 +151,15 @@ def test_where_when_explains_unreadable_dates():
     assert not at.exception
     infos = " ".join(i.value for i in at.info)
     assert "couldn't read" in infos.lower() and "when" in infos
+
+
+def test_trial_data_folder_loads_by_default(tmp_path, monkeypatch):
+    (tmp_path / "gas_visits.csv").write_text("visit_id,community_id\nV1,C1\nV2,C2\nV3,C1\n")
+    (tmp_path / "communities.csv").write_text("community_id,region\nC1,North\nC2,South\n")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    at = _app()
+    assert at.segmented_control(key="data_source").value == "Trial data"
+    assert at.selectbox(key="active_table").options == ["gas_visits", "communities"]
+    for page in PAGES:
+        at.switch_page(page).run()
+        assert not at.exception, f"{page}: {at.exception}"

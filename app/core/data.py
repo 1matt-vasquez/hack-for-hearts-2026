@@ -14,7 +14,10 @@ Role = Literal[
     "id", "date", "numeric", "binary", "category", "text", "latitude", "longitude", "empty"
 ]
 
-SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample"
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLE_DIR = ROOT / "data" / "sample"
+# The organisers' data: set DATA_DIR to its folder, or put it in data/raw (gitignored).
+DEFAULT_DATA_DIR = ROOT / "data" / "raw"
 
 TRUE_WORDS = {
     "positive",
@@ -115,6 +118,29 @@ def _unique_names(names: list[str]) -> list[str]:
 def load_sample_tables() -> dict[str, pd.DataFrame]:
     """The bundled synthetic sample tables, keyed by file stem."""
     return {p.stem: load_csv(p, p.name) for p in sorted(SAMPLE_DIR.glob("*.csv"))}
+
+
+def load_folder_tables(folder: Path) -> dict[str, pd.DataFrame]:
+    """Every CSV under `folder` (any depth, skipping hidden folders), keyed by file stem.
+
+    Files that share a stem are keyed by their path inside `folder` instead, e.g. "a/results".
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        return {}
+    paths = sorted(
+        p
+        for p in folder.rglob("*.csv")
+        if not any(part.startswith(".") for part in p.relative_to(folder).parts)
+    )
+    stems = [p.stem for p in paths]
+    tables = {}
+    for p in paths:
+        key = (
+            p.stem if stems.count(p.stem) == 1 else p.relative_to(folder).with_suffix("").as_posix()
+        )
+        tables[key] = load_csv(p, p.name)
+    return tables
 
 
 def _norm(value: object) -> str | None:

@@ -5,22 +5,27 @@ Business logic lives in app/core (no Streamlit there); this module is only prese
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
 from app.core.data import (
+    DEFAULT_DATA_DIR,
     DataLoadError,
     Role,
     distinct_labels,
     infer_roles,
     is_yes_no,
     load_csv,
+    load_folder_tables,
     load_sample_tables,
 )
 
+TRIAL = "Trial data"
 SAMPLE = "Sample (synthetic)"
 UPLOAD = "Upload CSVs"
 DISCLAIMER = "Decision support on synthetic data, not a diagnosis."
@@ -30,6 +35,22 @@ DISCLAIMER = "Decision support on synthetic data, not a diagnosis."
 def _sample_tables() -> dict[str, pd.DataFrame]:
     tables = load_sample_tables()
     return dict(sorted(tables.items(), key=lambda kv: -len(kv[1])))  # largest first
+
+
+def data_dir() -> Path:
+    """Folder holding the organisers' CSVs: $DATA_DIR, else data/raw."""
+    return Path(os.environ.get("DATA_DIR") or DEFAULT_DATA_DIR)
+
+
+@st.cache_data(show_spinner="Loading the trial data...", max_entries=4)
+def _folder_tables(folder: str, stamp: float) -> dict[str, pd.DataFrame]:
+    del stamp  # only part of the cache key, so edited files reload
+    tables = load_folder_tables(Path(folder))
+    return dict(sorted(tables.items(), key=lambda kv: -len(kv[1])))  # largest first
+
+
+def _folder_stamp(folder: Path) -> float:
+    return max((p.stat().st_mtime for p in folder.rglob("*.csv")), default=0.0)
 
 
 @st.cache_data(show_spinner=False, max_entries=20)
@@ -46,11 +67,19 @@ def sidebar_data_picker() -> None:
     """Choose sample or uploaded tables and the active table. Stores them in session state."""
     with st.sidebar:
         st.subheader("Data", anchor=False)
+        folder = data_dir()
+        has_trial = folder.is_dir() and any(folder.rglob("*.csv"))
+        options = [TRIAL, SAMPLE, UPLOAD] if has_trial else [SAMPLE, UPLOAD]
         source = st.segmented_control(
-            "Data source", [SAMPLE, UPLOAD], default=SAMPLE, required=True, key="data_source"
+            "Data source", options, default=options[0], required=True, key="data_source"
         )
         tables: dict[str, pd.DataFrame] = {}
-        if source == UPLOAD:
+        if source == TRIAL:
+            try:
+                tables = _folder_tables(str(folder), _folder_stamp(folder))
+            except DataLoadError as exc:
+                st.error(str(exc), title=f"Couldn't read the data in {folder}")
+        elif source == UPLOAD:
             files = st.file_uploader(
                 "CSV files",
                 type=["csv", "txt"],
@@ -91,7 +120,10 @@ def require_table() -> tuple[str, pd.DataFrame]:
     if picked is None:
         st.info("Choose the sample data or upload a CSV in the sidebar.", icon=":material/upload:")
         st.stop()
-    if st.session_state.get("data_source") != UPLOAD:
+    source = st.session_state.get("data_source")
+    if source == TRIAL:
+        st.caption(":material/science: The organisers' synthetic trial data. It is made up.")
+    elif source != UPLOAD:
         synthetic_banner()
     return picked
 

@@ -22,3 +22,9 @@ def generic_table() -> pd.DataFrame:
     logit = -0.5 + 1.2 * df["x1"] + 0.08 * (df["x2"] - 10) + np.where(df["kind"] == "a", 0.8, 0)
     df["outcome"] = np.where(rng.random(n) < 1 / (1 + np.exp(-logit)), "Yes", "No")
     return df
+
+
+@pytest.fixture(autouse=True)
+def no_trial_data(tmp_path_factory, monkeypatch):
+    """Tests use the bundled sample, whatever is in data/raw. A test can set DATA_DIR itself."""
+    monkeypatch.setenv("DATA_DIR", str(tmp_path_factory.mktemp("no_trial_data")))
