@@ -65,7 +65,7 @@ def tables() -> dict[str, pd.DataFrame]:
 
 def test_is_trial(tables):
     assert is_trial(tables)
-    assert not is_trial({"strep_a_tests": pd.DataFrame()})
+    assert not is_trial({"some_other_table": pd.DataFrame()})
 
 
 def test_final_result_uses_repeat_then_lab(tables):

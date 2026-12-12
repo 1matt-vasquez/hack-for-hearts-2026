@@ -268,3 +268,17 @@ def test_silver_pages_explain_without_trial_data(tmp_path, monkeypatch):
         at.switch_page(page).run()
         assert not at.exception
         assert any("trial data" in i.value for i in at.info)
+
+
+def test_every_modelled_program_renders():
+    at = _app()
+    at.switch_page("app_pages/impact.py").run()
+    assert not at.exception, at.exception
+    picker = at.selectbox(key="program_pick")
+    assert len(picker.options) == 6
+    for option in picker.options:
+        at.selectbox(key="program_pick").select(option).run()
+        assert not at.exception, f"{option}: {at.exception}"
+    reporting = next(o for o in picker.options if "Reporting" in o)
+    at.selectbox(key="program_pick").select(reporting).run()
+    assert any("not in disease" in w.value for w in at.warning)

@@ -3,6 +3,7 @@
 import pandas as pd
 import streamlit as st
 
+from app.core.programs import program_comparison, program_options
 from app.core.silver import arf_after_positives, community_months, did_same_day, event_study
 from app.ui import pct
 
@@ -127,6 +128,123 @@ st.warning(
     "about ARF.",
     icon=":material/info:",
 )
+
+st.subheader("The modelled programs", anchor=False)
+st.caption(
+    "The dataset also includes six made-up programs that started in some regions on a set "
+    "date (initiatives.csv). For each, we compare the program's regions in the years before "
+    "and after it started with regions that did not have it, over the same years. The start "
+    "year itself is left out."
+)
+
+
+@st.cache_data(show_spinner="Comparing regions...")
+def _program(tables_key: str, initiative_id: str) -> dict:
+    del tables_key  # cache key only
+    return program_comparison(st.session_state["tables"], initiative_id)
+
+
+needed = {"initiatives", "monthly_counts", "population", "adherence_summary", "patients"}
+if not needed <= set(tables):
+    st.info("The programs need the register tables (initiatives, monthly counts, population).")
+else:
+    options = program_options(tables)
+    pick = st.selectbox(
+        "Program", list(options), format_func=lambda k: options[k], key="program_pick"
+    )
+    prog = _program(str(len(tables["monthly_counts"])), pick)
+    better_low = prog["effect_on"] != "adherence"  # fewer ARF cases is better
+    years_b = f"{prog['before'][0]}–{prog['before'][1]}"
+    years_a = f"{prog['after'][0]}–{prog['after'][1]}"
+    unit = prog["unit"]
+    with st.container(horizontal=True):
+        st.metric(
+            f"Program regions, {years_b} → {years_a}",
+            f"{prog['program_before']:.0f} → {prog['program_after']:.0f}",
+            border=True,
+            help=f"{unit}. Regions: {', '.join(prog['regions'])}.",
+        )
+        st.metric(
+            "Other regions, same years",
+            f"{prog['comparison_before']:.0f} → {prog['comparison_after']:.0f}",
+            border=True,
+            help=f"{len(prog['comparison_ids'])} regions without this program.",
+        )
+        st.metric(
+            "Difference the program made",
+            f"{prog['effect']:+.0f}",
+            border=True,
+            help=f"{unit}. 95% range {prog['low']:+.0f} to {prog['high']:+.0f}, from "
+            "counting noise only.",
+        )
+    if prog["is_reporting"]:
+        st.warning(prog["note"], icon=":material/report:")
+    else:
+        clear = prog["high"] < 0 or prog["low"] > 0
+        helped = (prog["effect"] < 0) == better_low
+        if clear and helped:
+            verdict = "**Likely a real improvement.**"
+        elif clear:
+            verdict = "**Likely a real change, in the wrong direction.**"
+        else:
+            verdict = "**Can't tell from this data:** the range includes no change."
+        st.markdown(
+            f"{verdict} In {', '.join(prog['regions'])}, the measure moved by "
+            f"{prog['effect']:+.0f} more than in other regions over the same years "
+            f"({unit}; likely between {prog['low']:+.0f} and {prog['high']:+.0f})."
+        )
+    lines = prog["series"]
+    st.caption(f"Each year: {unit}.")
+    st.echarts_chart(
+        {
+            "tooltip": {"trigger": "axis", "valueFormatter": "%.0f"},
+            "legend": {"top": 0},
+            "grid": {"containLabel": True, "left": 8, "right": 16, "top": 36},
+            "dataset": {
+                "source": lines.pivot(index="year", columns="group", values="value").reset_index()
+            },
+            "xAxis": {
+                "type": "value",
+                "min": int(lines["year"].min()),
+                "max": int(lines["year"].max()),
+            },
+            "yAxis": {"type": "value"},
+            "series": [
+                {
+                    "type": "line",
+                    "name": g,
+                    "encode": {"x": "year", "y": g},
+                    "showSymbol": True,
+                    **(
+                        {
+                            "markLine": {
+                                "symbol": "none",
+                                "data": [{"xAxis": prog["start"]}],
+                                "label": {"formatter": "Program starts"},
+                            }
+                        }
+                        if g == "Program regions"
+                        else {}
+                    ),
+                }
+                for g in ("Program regions", "Comparison regions")
+            ],
+        },
+        alt=f"{unit} each year in the program's regions and in other regions, with the "
+        f"{prog['name']} start year marked",
+    )
+    notes = [
+        "Regions start from different levels, so look at the change, not the height.",
+        "The range covers counting noise only; with one or two program regions, the real "
+        "uncertainty is wider.",
+    ]
+    if prog["excluded"]:
+        notes.append(
+            f"Left out of the comparison: {len(prog['excluded'])} regions where another program "
+            "on the same measure (or a reporting change) started in these years."
+        )
+    st.caption(" ".join(notes))
+
 
 with st.expander("What else could explain the change, and what would make us surer"):
     st.markdown(
