@@ -2,7 +2,7 @@
 
 We get **1 minute of questions**, so that's two or three answers. Give the first sentence, then stop. Add the second only if they look unsatisfied. If you don't know, say what you'd check to find out: that scores better on honesty than a guess.
 
-**Who answers:** the **driver** takes model, data and tech questions; the **speaker** takes user, community, pilot and money questions. Hand over in three words: "Luca, the model?"
+**Who answers:** **Luca** takes model, data and tech questions; **Matthew** takes user, community, pilot and money questions. Hand over in three words: "Luca, the model?"
 
 Every number here comes from the organisers' synthetic dataset, as the app showed it on 12 Dec 2026. Page names are the new ones: **Clinic dashboard**, **Where to look** (the map), **Impact: testing & programs**, **Data quality**, **Record a test (offline)**, **Ask (demo)**.
 

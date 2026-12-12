@@ -7,38 +7,43 @@
 **Before you go up:**
 - The app is running and open on **Clinic dashboard**, with **All communities** selected in the sidebar (the numbers below are for all communities).
 - Open **Impact: testing & programs** and **Where to look** once beforehand, so they've loaded and nothing spins on stage.
-- One person speaks, one drives. The driver moves on the speaker's cue words (in **bold**).
+- **Who says what:** Matthew does the problem, Luca does how we solve it, and then you take turns: Matthew on the dashboard, Luca on Impact, Matthew on Where to look, Luca on the close.
+- **Luca drives the laptop the whole time,** so nobody passes it across mid-demo. When Matthew is speaking, Luca switches screens on Matthew's cue words (in **bold**).
 - Every number below is on screen when you say it, and all of them come from the organisers' synthetic data.
 
 ---
 
-## 1. The problem (0:00–0:25) · Clinic dashboard on screen, don't touch it yet
+## 1. The problem (0:00–0:25) · Matthew
+
+Clinic dashboard on screen; don't touch it yet.
 
 > Rheumatic heart disease starts with something small: a sore throat or a skin sore caused by Strep A. Untreated, it can lead to rheumatic fever and lifelong heart damage. Of the 12,000 Australians living with it, 81% are First Nations people, and it most often starts in childhood.
 >
 > Field teams now test for Strep A on the spot, in under an hour instead of days. But the data comes in messy, and regional health teams can't easily see what it's telling them.
 
-## 2. How we solve it (0:25–0:45)
+## 2. How we solve it (0:25–0:45) · Luca
 
 > We built the partner app for that testing, for regional RHD teams and clinic managers. It shows what's happening in their region, checks fairly whether point-of-care testing works, and shows where Strep A is above each place's own usual.
 >
 > It works offline, and a person decides everything: no patient scores, no ranking of communities.
 
-## 3. Demo (0:45–1:50)
+## 3. Demo (0:45–1:50) · taking turns
 
-**Clinic dashboard (0:45–1:00).** Point at the four numbers.
+**Clinic dashboard (0:45–1:00) · Matthew.** Point at the four numbers.
 
 > This is **Monday morning** for a regional team. Last month: 332 tests, 45% positive, 61% treated the same day, and 13 positives not treated, to check against clinic records.
 
-**Impact: testing & programs (1:00–1:25).** Driver opens it on **"worth it"**. Point at the four numbers, then the chart's jump at "Testing starts".
+**Impact: testing & programs (1:00–1:25) · Luca.** Open it as you say **"worth it"**. Point at the four numbers, then the chart's jump at "Testing starts".
 
 > Is point-of-care testing **worth it**? We compare communities that had it with ones that didn't have it yet, in the same months. Same-day treatment goes up 34 points. Positives never treated drop from 13 in 100 to 7. Rheumatic fever? Too few cases to tell, and we say so.
 
-**Where to look (1:25–1:50).** Driver opens it on **"next"**, picks **Rising above its own usual**, then **Predicted, next 3 months** on **"prediction"**.
+**Where to look (1:25–1:50) · Matthew.** Luca opens it on **"next"**, picks **Rising above its own usual**, then **Predicted, next 3 months** on **"prediction"**.
 
 > The trial team told us they can't see where Strep A is coming **next**. This map compares each community only with its own usual, never with each other. The three-month **prediction** beats a seasonal average, but only slightly, so it's a nudge to look, not a forecast.
 
-## 4. Close (1:50–2:00) · stay on the map
+## 4. Close (1:50–2:00) · Luca
+
+Stay on the map.
 
 > The regional team reviews every flag with the clinic, and clinicians decide treatment. All of this is synthetic data. Next, we want to pilot it with one community-controlled health service. Thank you.
 
@@ -62,7 +67,7 @@ Open **Record a test (offline)**, switch **Work offline** on, save a test, switc
 
 The full list, with follow-ups on the model, data, community, tech and money, is in [qa-bank.md](qa-bank.md).
 
-Answer in one or two sentences, then stop. The driver takes data and tech questions, and the speaker takes user, community and pilot questions.
+Answer in one or two sentences, then stop. **Luca** takes model, data and tech questions; **Matthew** takes user, community, pilot and money questions.
 
 | If they ask | Say |
 |---|---|
