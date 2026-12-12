@@ -10,6 +10,7 @@ PAGES = {
     "app_pages/dashboard.py": "Clinic dashboard",
     "app_pages/impact.py": "Did it work?",
     "app_pages/data_checks.py": "Data checks",
+    "app_pages/heat_map.py": "Heat map",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",

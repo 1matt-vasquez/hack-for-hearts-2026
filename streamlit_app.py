@@ -24,6 +24,13 @@ page = st.navigation(
             "communities that did not have it yet, in the same months.",
         ),
         st.Page(
+            "app_pages/heat_map.py",
+            title="Heat map",
+            icon=":material/map:",
+            help="Where Strep A positives are above each place's own usual, this month and "
+            "predicted for the next three. Works without internet (no background map).",
+        ),
+        st.Page(
             "app_pages/data_checks.py",
             title="Data checks",
             icon=":material/fact_check:",
