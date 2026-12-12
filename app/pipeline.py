@@ -11,6 +11,13 @@ from app.core.heat import backtest, predict_positives, season_index
 from app.core.place_insights import community_insights, place_signals, region_insights
 from app.core.silver import community_months, quiet_flags, trust_flags
 
+# How far the map predicts past the last complete month. The first NEAR months use the tested
+# prediction (the feature model, or the seasonal method if it does better); later months use
+# the seasonal method only, a rough guide. On the organisers' data (last complete month
+# November 2025) that is December 2025 to February 2027.
+NEAR_MONTHS = 3
+PREDICT_MONTHS = 15
+
 
 @st.cache_data(show_spinner="Building the map...")
 def prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, list[dict]]:
@@ -19,7 +26,7 @@ def prepare(tests: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict, list
     cm = cm.merge(where, on="community_id", how="left")
     end = tests["visit_date"].max().normalize()
     cm = cm[cm["month"] + pd.offsets.MonthEnd(0) <= end]  # complete months only
-    pred = predict_positives(cm, horizon=3)
+    pred = predict_positives(cm, horizon=PREDICT_MONTHS)
     last = cm["month"].max()
     checks = [backtest(cm, last - pd.DateOffset(months=k), horizon=3) for k in (14, 11, 8, 5, 2)]
     return cm, pred, season_index(cm), checks
@@ -69,7 +76,10 @@ def map_state(tables: dict[str, pd.DataFrame]) -> dict:
     cm, simple_pred, season, checks = prepare(tests)
     feats, feature_pred, scores = feature_model(tables, len(tests))
     use_features = scores["model"] < min(scores["seasonal"], scores["average"])
-    pred = feature_pred if use_features else simple_pred
+    near_end = cm["month"].max() + pd.DateOffset(months=NEAR_MONTHS)
+    near = feature_pred if use_features else simple_pred[simple_pred["month"] <= near_end]
+    far = simple_pred[simple_pred["month"] > near_end]
+    pred = pd.concat([near, far], ignore_index=True)
     places, regions, signals = insights(
         tables, cm, pred, f"{len(tests)}-{use_features}-{len(pred)}"
     )

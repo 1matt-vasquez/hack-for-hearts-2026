@@ -17,7 +17,7 @@ The wording builds on Eric's Gemini draft (GitHub issue #2), cut to fit 2 minute
 
 **Set up before you go up:**
 1. Open **Dashboard** with **All communities** selected. The numbers below are for all communities.
-2. Open **Where to look** once, then go back to **Dashboard**. That way the map has loaded and won't spin on stage. It opens on **Dec 2025 (predicted)** by itself.
+2. Open **Where to look** once, then go back to **Dashboard**. That way the map has loaded and won't spin on stage. It opens on **Dec 2026 (predicted)** by itself.
 3. Clear the chat in **Ask the data**.
 
 ---
@@ -42,11 +42,11 @@ The wording builds on Eric's Gemini draft (GitHub issue #2), cut to fit 2 minute
 
 ## Scenario 2: where might Strep A pick up next? · Luca (1:00–1:25)
 
-**Clicks:** open **Where to look**. It opens on **Dec 2025 (predicted)**, so there's nothing to drag. Point at **Predicted positives: 156** in the sidebar.
+**Clicks:** open **Where to look**. It opens on **Dec 2026 (predicted)**, so there's nothing to drag. Point at **Predicted positives: 160** in the sidebar.
 
-> Scenario two: the trial team told us they want to look ahead, not just react. For December, the model expects about 156 positives across the trial communities.
+> Scenario two: the trial team told us they want to look ahead, not just react. For this December, it expects about 160 positives across the trial communities.
 >
-> Each place is compared only with its own usual, never with other communities. The prediction only slightly beats a seasonal average, so it's a nudge to look, not a forecast.
+> Each place is compared only with its own usual, never with other communities. The data ends in 2025, so this far ahead it's each place's usual seasonal pattern: a nudge to look, not a forecast.
 
 ## Scenario 3: just ask · Matthew (1:25–1:45)
 
@@ -101,7 +101,7 @@ All from the organisers' synthetic dataset, as the app shows them on 12 Dec 2026
 | Number | Where it is on screen |
 |---|---|
 | 332 tests, 45% positive, 61% same day, 13 not treated (November 2025) | Dashboard, All communities |
-| About 156 positives predicted for December 2025 | Where to look, as it opens (Dec 2025 predicted) |
+| About 160 positives predicted for December 2026 (seasonal pattern; the data ends Nov 2025) | Where to look, as it opens (Dec 2026 predicted) |
 | Off by about 1.4 positives per community per month (1.41 against 1.49 for the seasonal method) | Where to look → "How the prediction works" |
 | 34 more in every 100 positives treated on the day (28 to 39) | Ask the data → "Is point-of-care testing making a difference?", and the What's working page |
 | 2015 reporting change: 32 → 62 per 100,000, against 59 → 64 in other regions | What's working → Program: Reporting change |

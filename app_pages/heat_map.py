@@ -20,7 +20,7 @@ from app.core.heat import (
     map_counts,
     onto_land,
 )
-from app.pipeline import map_state
+from app.pipeline import NEAR_MONTHS, PREDICT_MONTHS, map_state
 
 tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
 if "trial_tests" not in tables:
@@ -72,6 +72,9 @@ ALL_TIME = "All time"
 region_text: dict[str, str] = {}
 actual_months = [pd.Timestamp(m) for m in sorted(cm["month"].unique())]
 future_months = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
+# The map opens on this month's prediction (or the nearest predicted month).
+this_month = pd.Timestamp.today().to_period("M").to_timestamp()
+near_end = actual_months[-1] + pd.DateOffset(months=NEAR_MONTHS)
 
 with st.sidebar:
     st.subheader("Map", anchor=False)
@@ -115,11 +118,16 @@ with st.sidebar:
     when = st.select_slider(
         "When",
         options=options,
-        value=months[-1] if show == "rising" else future[0] if future else options[0],
+        value=months[-1]
+        if show == "rising"
+        else min(max(this_month, future[0]), future[-1])
+        if future
+        else options[0],
         format_func=lambda o: label[o],
         key=f"map_when_{show}",
-        help="Slide through every month in the data. For positive tests the last three "
-        "steps are predictions.",
+        help=f"Slide through every month in the data. For positive tests the last "
+        f"{PREDICT_MONTHS} steps are predictions: the first {NEAR_MONTHS} tested, the rest a "
+        "rough guide from the seasonal pattern.",
     )
     is_pred = when in future
     month = None if when == ALL_TIME else cast(pd.Timestamp, pd.Timestamp(when))
@@ -182,7 +190,14 @@ with st.sidebar:
         total_label = f"{SHOW[show]}, {label[when]}"
         total = f"{int(pts['count'].sum()):,}"
 
-    if is_pred:
+    if is_pred and month is not None and month > near_end:
+        st.warning(
+            f"A rough guide, not data: {label[when].split(' (')[0]} is more than {NEAR_MONTHS} "
+            f"months past the data (it ends {actual_months[-1]:%B %Y}), so this is each place's "
+            "own usual level and the seasonal pattern only.",
+            icon=":material/online_prediction:",
+        )
+    elif is_pred:
         st.warning("A prediction, not data: a nudge to look.", icon=":material/online_prediction:")
     st.metric(total_label, total)
     st.markdown(f"**{legend_title}**")
@@ -298,9 +313,14 @@ with st.expander(
 ):
     chosen = "the feature model" if use_features else "the seasonal method"
     st.markdown(
-        f"**The map's predicted months use {chosen}**, whichever missed least when we hid "
-        "recent months and predicted them 1 to 3 months ahead (five times). Everything is "
-        "per community per month; nothing is about a person."
+        f"**The first {NEAR_MONTHS} predicted months use {chosen}**, whichever missed least "
+        "when we hid recent months and predicted them 1 to 3 months ahead (five times). "
+        f"Months {NEAR_MONTHS + 1} to {PREDICT_MONTHS} use the seasonal method only (each "
+        "place's own usual level, times how busy that month usually is): a rough guide. "
+        "Tested the same way 13 to 15 months ahead, it missed by 1.46 positives, about as much "
+        "as 1 to 3 months ahead, because this synthetic data is very steady from year to year. "
+        "Real data would not be. Everything is per community per month; nothing is about a "
+        "person."
     )
     with st.container(horizontal=True):
         st.metric("Feature model: typical miss", f"{scores['model']:.2f} positives", border=True)

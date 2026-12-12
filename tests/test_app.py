@@ -361,7 +361,7 @@ def test_heat_map_layers_and_time_slider():
     at.radio(key="map_show").set_value("positives").run()
     slider = at.select_slider(key="map_when_positives")
     assert slider.options[0] == "All time"
-    assert slider.options[-1] == "Feb 2026 (predicted)"
+    assert slider.options[-1] == "Feb 2027 (predicted)"
     assert slider.options[1] == "Jan 2023"  # the first month of data
     slider.set_value(pd.Timestamp("2023-01-01")).run()
     assert not at.exception, at.exception
@@ -381,7 +381,7 @@ def test_heat_map_opens_on_first_predicted_month():
     assert at.radio(key="map_show").value == "positives"
     when = at.select_slider(key="map_when_positives")
     future = [o for o in when.options if "predicted" in str(o)]
-    assert len(future) == 3  # the slider reaches three months ahead
+    assert len(future) == 15  # the slider reaches February 2027
     assert at.metric and any(m.label.startswith("Predicted positives") for m in at.metric)
 
 
