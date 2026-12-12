@@ -9,19 +9,16 @@ def test_summary_has_no_rows():
     tables = load_sample_tables()
     summary = build_summary(tables, max_chars=6000)
     strep = tables["strep_a_tests"]
-    assert "strep_a_tests" in summary and "patient_register" in summary
+    assert "strep_a_tests" in summary
     assert "2000 rows" in summary
     assert strep["test_id"].iloc[0] not in summary
-    assert tables["patient_register"]["patient_id"].iloc[5] not in summary
     assert len(summary) <= 6000
 
 
-def test_summary_includes_model_metrics():
-    tables = load_sample_tables()
-    df = tables["patient_register"]
-    run = train_baselines(df, "high_risk", suggest_features(df, "high_risk"))
-    summary = build_summary(tables, run)
-    assert "high_risk" in summary
+def test_summary_includes_model_metrics(generic_table):
+    run = train_baselines(generic_table, "outcome", suggest_features(generic_table, "outcome"))
+    summary = build_summary({"generic": generic_table}, run)
+    assert "outcome" in summary
     assert "ROC AUC" in summary
 
 

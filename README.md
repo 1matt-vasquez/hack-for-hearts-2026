@@ -18,9 +18,8 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 | Page | What it does |
 |---|---|
 | **Data** | Load the sample or upload one or more CSVs. Shows shape, inferred column types, missing values and a chart for any column. |
-| **Where & when** | Positive rate by place and over time. Hotspots are flagged when a place's 95% interval sits above the overall rate. Shows a map when there are latitude/longitude columns. |
+| **Where & when** | Tests and results by place and over time, for the health service. Places are listed by name and never ranked or flagged; places with few results show only their test count. Shows a map when there are latitude/longitude columns. |
 | **Compare tests** | A quick test against a reference test: sensitivity, specificity, PPV, NPV and agreement, with 95% intervals, overall and by group. |
-| **Model** | Logistic regression and gradient boosting on any yes/no target, plus a plain-language "why was this row flagged" (SHAP) and a fairness check by group (fairlearn). |
 | **Ask** | A row-free summary of the data you can paste into Claude. With `ANTHROPIC_API_KEY` set, it becomes a live chat. |
 | **About** | Template for the problem, the user, the impact and the data-sovereignty note. |
 
@@ -59,12 +58,21 @@ VIDEO=1 scripts/smoke.sh      # also records artifacts/demo.webm as a backup dem
 ```
 streamlit_app.py      entry point: navigation + sidebar data picker
 app_pages/            one file per page
-app/core/             logic with no Streamlit imports (data, insights, model, llm)
+app/core/             logic with no Streamlit imports (data, insights, llm; model.py has no page)
 app/ui.py             shared Streamlit pieces (picker, banners, charts)
 scripts/              mock data generator, browser smoke test
 tests/                pytest + AppTest
 docs/                 research, pitch templates, rubric, day plan
 ```
+
+## Ground rules (agreed on the day)
+
+- **Synthetic data only.** Every record is made up by a script. No real patient, community or trial data goes into any tool.
+- **Tools for health services, not decisions about people.** No diagnosing or triaging patients, and no scoring or ranking of communities.
+- **Data belongs to communities.** Design as if Indigenous Data Sovereignty and the CARE principles govern the data, because in real life they do.
+- **Be kind, be inclusive.** Follow the Perth AI code of conduct.
+
+What this means for the app: places are listed by name and never ranked or flagged, small numbers are hidden, there is no per-person risk score or "why was this person flagged" view, and Claude only sees a row-free summary.
 
 ## Data sovereignty
 

@@ -142,7 +142,7 @@ def test_parse_dates_iso_and_australian():
 
 def test_load_sample_tables():
     tables = load_sample_tables()
-    assert set(tables) == {"strep_a_tests", "patient_register"}
+    assert set(tables) == {"strep_a_tests"}
 
 
 # --- review fixes ---

@@ -8,7 +8,7 @@ Evidence tags: [V] checked at source · [S] secondary · [E] our estimate. Sourc
 ## What is built today
 - [Feature 1, running on the organisers' synthetic data]
 - [Feature 2]
-- Explainable (plain-language reasons), fairness-checked by group, works offline.
+- Plain language, no scoring of people or ranking of communities, small numbers hidden, works offline.
 - Honest limit: synthetic data only; not clinically validated; no community consultation yet.
 
 ## The six-month pilot
@@ -17,7 +17,7 @@ Evidence tags: [V] checked at source · [S] secondary · [E] our estimate. Sourc
 |---|---|---|
 | 1–4 | Co-design with one Aboriginal Community Controlled Health Organisation: they set the questions and the data rules. Data agreement (CARE / Maiam nayri Wingara). Ethics. | ACCHO (owner), UQ Poche Centre / trial team, us |
 | 5–10 | Run alongside the existing workflow at [1–2 sites], on their own systems, offline-first. No changes to clinical decisions yet. | Clinic staff, us |
-| 11–18 | Measure: time saved, follow-ups completed, agreement with clinicians; fairness by community and remoteness. | Trial team, us |
+| 11–18 | Measure: time saved, follow-ups completed, agreement with clinicians; whether staff find it useful, judged by the ACCHO. | Trial team, us |
 | 19–26 | Report to the ACCHO and partners; decide to continue, change or stop. | ACCHO, Heart Foundation |
 
 No partner is signed. These are the roles we would ask for.

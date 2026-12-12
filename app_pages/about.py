@@ -54,7 +54,9 @@ st.markdown(
   with poor or no connectivity.
 - **AI.** The optional Claude feature only ever sees a summary, never rows. It is off
   without an API key, and the rest of the app works without it.
-- **Decision support, not diagnosis.** Every prediction is something a clinician checks.
+- **A tool for the health service, not decisions about people.** It does not diagnose,
+  triage or score patients, and it never ranks or flags communities. Places are listed by
+  name, and small numbers are hidden so no one can be identified.
 """
 )
 

@@ -12,7 +12,6 @@ PAGES = [
     "app_pages/data.py",
     "app_pages/where_when.py",
     "app_pages/compare_tests.py",
-    "app_pages/model.py",
     "app_pages/ask.py",
     "app_pages/about.py",
 ]
@@ -77,11 +76,6 @@ def test_every_page_survives_odd_csv(name):
     for page in PAGES:
         at.switch_page(page).run()
         assert not at.exception, f"{page}: {at.exception}"
-    # Training on whatever the page picked must fail politely, never crash.
-    at.switch_page("app_pages/model.py").run()
-    if any(b.key == "train" for b in at.button):
-        at.button(key="train").click().run()
-        assert not at.exception, f"train: {at.exception}"
 
 
 def test_switching_tables_keeps_pages_alive():
@@ -90,7 +84,12 @@ def test_switching_tables_keeps_pages_alive():
     at.run()
     at.switch_page("app_pages/where_when.py").run()
     at.switch_page("app_pages/compare_tests.py").run()
-    at.selectbox(key="active_table").select("patient_register").run()
+    at.segmented_control(key="data_source").set_value("Upload CSVs").run()
+    other = b"clinic,when,outcome\n" + b"".join(
+        f"C{i % 3},2026-0{1 + i % 9}-01,{'Yes' if i % 4 else 'No'}\n".encode() for i in range(60)
+    )
+    at.get_by_key("uploads").upload("other.csv", other).run()
+    assert at.selectbox(key="active_table").value == "other"
     for page in PAGES:
         at.switch_page(page).run()
         assert not at.exception, f"{page}: {at.exception}"

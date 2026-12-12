@@ -25,7 +25,8 @@ Work top to bottom. Each step names the file to change. The base runs on any CSV
 - [ ] Each page picks defaults with `prefer=[...]` words in `app_pages/*.py`. If the defaults are wrong for the real columns, add the real column words to the front of those lists, so the demo opens on the right view without clicks.
 
 ## 5. Specialise (the actual work)
-- [ ] Delete pages that don't serve the demo story: remove the file in `app_pages/`, its `st.Page` entry in `streamlit_app.py`, and its entries in `PAGES` in `tests/test_app.py` and `scripts/smoke.sh`.
+- [ ] Check every feature against the ground rules (README.md): a tool for the health service, never one that diagnoses, triages or scores people, or ranks or flags communities. Keep small numbers hidden.
+- [ ] Delete pages that don't serve the demo story: remove the file in `app_pages/`, its `st.Page` entry in `streamlit_app.py`, and its entries in `PAGES` in `tests/test_app.py`, `tests/test_robustness.py` and `scripts/smoke.sh`.
 - [ ] Rename pages to the user's words (`title=` and `help=` in `streamlit_app.py`).
 - [ ] New logic goes in `app/core/` with a pytest test; new UI goes in `app_pages/`.
 - [ ] Fill in the About page (`app_pages/about.py`): the bracketed parts.

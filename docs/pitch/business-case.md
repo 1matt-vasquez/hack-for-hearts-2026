@@ -18,7 +18,7 @@
 ## What makes it different
 - Built for the field: offline, plain language, no extra data entry.
 - Community-controlled by design: the data stays with the ACCHO; the AI sees summaries only.
-- Explainable and fairness-checked.
+- A tool for the health service: it never scores people or ranks communities.
 
 ## Costs (estimates [E])
 | Item | Year 1 |

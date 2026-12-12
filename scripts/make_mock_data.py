@@ -16,7 +16,7 @@ import pandas as pd
 OUT_DIR = Path(__file__).resolve().parents[1] / "data" / "sample"
 
 COMMUNITIES = [f"Community {i:02d}" for i in range(1, 13)]
-HOTSPOTS = {"Community 03", "Community 08"}
+HIGHER_RATE = {"Community 03", "Community 08"}  # rates vary by place, as real data does
 REMOTENESS = ["regional", "remote", "very remote"]
 
 
@@ -25,7 +25,7 @@ def _community_table(rng: np.random.Generator) -> pd.DataFrame:
     rows = []
     for name in COMMUNITIES:
         base = rng.uniform(0.18, 0.28)
-        if name in HOTSPOTS:
+        if name in HIGHER_RATE:
             base = rng.uniform(0.48, 0.55)
         rows.append(
             {
@@ -42,7 +42,7 @@ def _community_table(rng: np.random.Generator) -> pd.DataFrame:
 def make_strep_a_tests(n: int = 2000, seed: int = 7) -> pd.DataFrame:
     """Point-of-care Strep A skin-sore tests with a lab reference result.
 
-    Built-in signal: Community 03 and 08 are hotspots, with a wet-season rise (Dec-Mar);
+    Built-in signal: Community 03 and 08 have higher rates, with a wet-season rise (Dec-Mar);
     the point-of-care test has ~0.9 sensitivity and ~0.95 specificity against the lab.
     """
     rng = np.random.default_rng(seed)
@@ -101,61 +101,6 @@ def make_strep_a_tests(n: int = 2000, seed: int = 7) -> pd.DataFrame:
     return df.sort_values("test_date", kind="stable").reset_index(drop=True)
 
 
-def make_patient_register(n: int = 600, seed: int = 11) -> pd.DataFrame:
-    """Fake ARF/RHD register (secondary prevention) with a binary high_risk label."""
-    rng = np.random.default_rng(seed)
-    region = rng.choice(REMOTENESS, size=n, p=[0.3, 0.4, 0.3])
-    distance = np.select(
-        [region == "regional", region == "remote"],
-        [rng.uniform(2, 40, n), rng.uniform(20, 150, n)],
-        default=rng.uniform(80, 400, n),
-    ).round(1)
-    prior_arf = rng.poisson(0.8, n)
-    doses_due = np.full(n, 13)
-    adherence_p = np.clip(rng.beta(5, 2, n) - distance / 2000, 0.05, 1.0)
-    received = rng.binomial(doses_due, adherence_p)
-    adherence = (received / doses_due * 100).round(1)
-    missed = rng.poisson(1 + (100 - adherence) / 25)
-
-    echo = rng.choice(["Normal", "Borderline RHD", "Definite RHD"], size=n, p=[0.45, 0.25, 0.3])
-    severity = np.where(
-        echo == "Definite RHD",
-        rng.choice(["Mild", "Moderate", "Severe"], size=n, p=[0.5, 0.35, 0.15]),
-        "None",
-    )
-
-    logit = (
-        -2.6
-        + 0.7 * prior_arf
-        - 0.03 * (adherence - 70)
-        + 0.25 * missed
-        + 0.004 * distance
-        + np.where(echo == "Definite RHD", 0.8, 0.0)
-    )
-    high_risk = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
-
-    return pd.DataFrame(
-        {
-            "patient_id": [f"P{i:04d}" for i in range(1, n + 1)],
-            "age": rng.integers(5, 41, n),
-            "sex": rng.choice(["F", "M"], size=n),
-            "region": region,
-            "household_size": np.clip(rng.poisson(6, n), 1, 15),
-            "prior_arf_episodes": prior_arf,
-            "sore_throat_presentations_12m": rng.poisson(1.2, n),
-            "skin_sore_presentations_12m": rng.poisson(1.8, n),
-            "bpg_doses_due": doses_due,
-            "bpg_doses_received": received,
-            "adherence_pct": adherence,
-            "distance_to_clinic_km": distance,
-            "missed_appointments": missed,
-            "echo_result": echo,
-            "rhd_severity": severity,
-            "high_risk": high_risk,
-        }
-    )
-
-
 SAMPLE_README = """# Sample data: SYNTHETIC, NOT REAL
 
 Every row in this folder is made up by `scripts/make_mock_data.py` (fixed random seeds).
@@ -163,9 +108,8 @@ No real patients, communities or places. "Community 01" to "Community 12" are pl
 the coordinates are random points, not real locations.
 
 - `strep_a_tests.csv`: 2,000 fake point-of-care Strep A skin-sore tests with a lab reference
-  result (about 3% still pending). Community 03 and 08 are built-in hotspots, with a
-  wet-season rise from December to March.
-- `patient_register.csv`: 600 fake ARF/RHD register entries with a `high_risk` label.
+  result (about 3% still pending). Rates differ between places, with a wet-season rise
+  from December to March, so the charts have something to show.
 
 The real synthetic data sets arrive on the day of the hackathon. These files only exist to
 test the app.
@@ -175,7 +119,6 @@ test the app.
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     make_strep_a_tests().to_csv(OUT_DIR / "strep_a_tests.csv", index=False)
-    make_patient_register().to_csv(OUT_DIR / "patient_register.csv", index=False)
     (OUT_DIR / "README.md").write_text(SAMPLE_README)
     print(f"Wrote synthetic sample data to {OUT_DIR}")
 

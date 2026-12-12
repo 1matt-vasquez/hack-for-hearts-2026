@@ -29,13 +29,13 @@ Venue wifi slow? One person runs the app and everyone else opens it on the same 
 
 ## Working in parallel without collisions
 - **One task per person, one file area each:**
-  - data/model in `app/core/`
+  - data logic in `app/core/`
   - one page each in `app_pages/`
   - pitch in `docs/pitch/`
 - **Small commits to `main`, pull often:** `git pull --rebase && make check && git push`. For a one-day hackathon this beats branches and PRs.
 - **Two Claude Code sessions on one laptop:** run `claude --worktree <name>` for the second one, so it works on its own copy, then merge its branch.
 - **Never commit:**
-  - `data/raw/` (the organisers' data)
+  - `data/raw/` (the organisers' synthetic data)
   - `.streamlit/secrets.toml`
   - anything with a real name or key in it
 

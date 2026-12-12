@@ -26,7 +26,7 @@ else
   trap '"${PW[@]}" close >/dev/null 2>&1 || true' EXIT
 fi
 
-PAGES=("" "where_when" "compare_tests" "model" "ask" "about")
+PAGES=("" "where_when" "compare_tests" "ask" "about")
 
 "${PW[@]}" open "$URL" >/dev/null
 "${PW[@]}" resize 1280 900 >/dev/null
@@ -50,7 +50,6 @@ for p in "${PAGES[@]}"; do
   "${PW[@]}" goto "$URL/$p" >/dev/null
   run_js check_page.js
   if [[ "$p" == "" ]]; then run_js upload.js; fi
-  if [[ "$p" == "model" ]]; then run_js train.js; run_js check_page.js; fi
   "${PW[@]}" screenshot --full-page --filename="$OUT/desktop-${p:-data}.png" >/dev/null
 done
 

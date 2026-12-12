@@ -21,15 +21,15 @@ def tables():
 
 
 @pytest.fixture(scope="module")
-def register_run(tables):
-    df = tables["patient_register"]
-    return train_baselines(df, "high_risk", suggest_features(df, "high_risk"))
+def generic_run(generic_table):
+    df = generic_table
+    return train_baselines(df, "outcome", suggest_features(df, "outcome"))
 
 
-def test_train_on_register(register_run):
-    assert set(register_run.models) == {"Logistic regression", "Gradient boosting"}
-    assert register_run.metrics["Logistic regression"]["roc_auc"] > 0.7
-    for m in register_run.metrics.values():
+def test_train_on_generic_table(generic_run):
+    assert set(generic_run.models) == {"Logistic regression", "Gradient boosting"}
+    assert generic_run.metrics["Logistic regression"]["roc_auc"] > 0.7
+    for m in generic_run.metrics.values():
         assert set(m) >= {"roc_auc", "recall", "precision", "accuracy", "n_test"}
 
 
@@ -74,8 +74,9 @@ def test_suggest_features_excludes_ids(tables):
     assert "test_id" not in feats
     assert "lab_result" not in feats
     assert "test_date" not in feats
-    reg = suggest_features(tables["patient_register"], "high_risk")
-    assert "patient_id" not in reg
+    assert "record_id" not in suggest_features(
+        pd.DataFrame({"record_id": [f"R{i}" for i in range(80)], "y": ["Yes", "No"] * 40}), "y"
+    )
     notes = pd.DataFrame(
         {
             "notes": [f"free text note number {i} about a visit" for i in range(80)],
@@ -92,30 +93,29 @@ def test_make_target_one_vs_rest():
     assert pd.isna(t.iloc[4])
 
 
-def test_confusion_at(register_run):
+def test_confusion_at(generic_run):
     name = "Logistic regression"
-    c = confusion_at(register_run.y_test, register_run.proba[name], 0.5)
-    assert c["tp"] + c["fp"] + c["fn"] + c["tn"] == len(register_run.y_test)
+    c = confusion_at(generic_run.y_test, generic_run.proba[name], 0.5)
+    assert c["tp"] + c["fp"] + c["fn"] + c["tn"] == len(generic_run.y_test)
 
 
-def test_shap_values_shape(register_run):
-    values, names, X = shap_values(register_run, "Gradient boosting", max_rows=50)
+def test_shap_values_shape(generic_run):
+    values, names, X = shap_values(generic_run, "Gradient boosting", max_rows=50)
     assert values.shape == (len(X), len(names))
-    assert set(names) == set(register_run.features)
+    assert set(names) == set(generic_run.features)
 
 
-def test_reasons_for_row(register_run):
-    for name in register_run.models:
-        reasons = reasons_for_row(register_run, name, 0, top_k=3)
+def test_reasons_for_row(generic_run):
+    for name in generic_run.models:
+        reasons = reasons_for_row(generic_run, name, 0, top_k=3)
         assert 1 <= len(reasons) <= 3
-        assert all(any(f in r for f in register_run.features) for r in reasons)
+        assert all(any(f in r for f in generic_run.features) for r in reasons)
         assert all(("raised" in r) or ("lowered" in r) for r in reasons)
 
 
-def test_fairness_table(register_run, tables):
-    df = tables["patient_register"]
-    group = df.loc[register_run.X_test.index, "region"]
-    out = fairness_table(register_run, "Logistic regression", group, threshold=0.5)
+def test_fairness_table(generic_run, generic_table):
+    group = generic_table.loc[generic_run.X_test.index, "group"]
+    out = fairness_table(generic_run, "Logistic regression", group, threshold=0.5)
     assert set(out["group"]) == set(group.unique())
     assert list(out.columns) == ["group", "n", "recall", "selection_rate"]
     assert out["recall"].dropna().between(0, 1).all()

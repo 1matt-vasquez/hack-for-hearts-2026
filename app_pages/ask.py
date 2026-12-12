@@ -16,10 +16,12 @@ else:
     )
 
 st.caption(
-    "Claude only ever sees this summary (column names, counts, ranges and model scores), "
-    "never individual rows. Use the copy button to paste it into Claude yourself."
+    "Claude only ever sees this summary (column names, counts and ranges), never individual "
+    "rows. Even a summary leaves the community's systems when sent, so in real use only send "
+    "it with the community-controlled health organisation's agreement. Use the copy button "
+    "to paste it into Claude yourself."
 )
-summary = build_summary(tables, st.session_state.get("model_run"))
+summary = build_summary(tables)
 st.code(summary, language="markdown", height=260, wrap_lines=True)
 
 history = st.session_state.setdefault("ask_history", [])

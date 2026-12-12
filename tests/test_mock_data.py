@@ -2,7 +2,7 @@ import re
 
 import pandas as pd
 
-from scripts.make_mock_data import make_patient_register, make_strep_a_tests
+from scripts.make_mock_data import make_strep_a_tests
 
 STREP_COLUMNS = [
     "test_id",
@@ -21,25 +21,6 @@ STREP_COLUMNS = [
     "treated_same_day",
     "household_size",
     "prior_skin_sores_12m",
-]
-
-REGISTER_COLUMNS = [
-    "patient_id",
-    "age",
-    "sex",
-    "region",
-    "household_size",
-    "prior_arf_episodes",
-    "sore_throat_presentations_12m",
-    "skin_sore_presentations_12m",
-    "bpg_doses_due",
-    "bpg_doses_received",
-    "adherence_pct",
-    "distance_to_clinic_km",
-    "missed_appointments",
-    "echo_result",
-    "rhd_severity",
-    "high_risk",
 ]
 
 
@@ -71,16 +52,16 @@ def test_strep_has_pending_lab_results():
     assert 0.01 <= pending <= 0.06
 
 
-def test_register_columns():
-    df = make_patient_register()
-    assert list(df.columns) == REGISTER_COLUMNS
-    assert set(df["high_risk"].unique()) == {0, 1}
-    assert 0.1 <= df["high_risk"].mean() <= 0.4
-
-
 def test_no_real_places():
     df = make_strep_a_tests()
     assert all(re.fullmatch(r"Community \d{2}", c) for c in df["community"].unique())
+
+
+def test_no_person_level_risk_table():
+    """Ground rule: no triaging people, so the samples carry no per-person risk label."""
+    import scripts.make_mock_data as mock
+
+    assert not hasattr(mock, "make_patient_register")
 
 
 def test_deterministic():

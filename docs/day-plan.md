@@ -32,9 +32,9 @@ Venue: Curtin Library, Building 105, Level 4 (Room 105.434A), Bentley. Source: p
 1. **Read the brief twice.** Copy its exact wording of the problem, the user and the judging criteria into `docs/research/brief-notes.md` and `docs/rubric.md`.
 2. **Load the data:** upload every CSV in the app's sidebar. On **Data**, check row counts, column types and missing values. Save the raw files in `data/raw/` (gitignored).
 3. **Ask Claude** with the data summary from the **Ask** page: "What questions can this data answer for a field team?"
-4. **Pick one user and one job.** Example: "a remote clinic nurse deciding who to follow up this week". Write the one-sentence demo story.
+4. **Pick one user and one job.** Example: "a remote clinic's team lead preparing the weekly testing summary" (a job for the health service, never one that scores people or ranks communities). Write the one-sentence demo story.
 5. **Decide what to delete.** Every page that doesn't serve that story goes (`app_pages/` + `streamlit_app.py` + tests).
-6. **Split the team:** data/model · app/UI · research/pitch · business case.
+6. **Split the team:** data · app/UI · research/pitch · business case.
 
 ## Rules for the day
 - The demo story beats features. One flow that works end to end.

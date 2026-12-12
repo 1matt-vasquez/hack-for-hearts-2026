@@ -16,8 +16,9 @@ and the judges. Don't write code yet.
 The organisers' CSVs are in data/raw/. For each file: rows, what one row is, key
 columns, types our app infers (use app.core.data.infer_roles), missing values, and
 anything surprising. Add the table to docs/research/brief-notes.md. Then list which of
-our pages (Data, Where & when, Compare tests, Model, Ask) fit this data and which to
-delete. Follow docs/swap-in-checklist.md.
+our pages (Data, Where & when, Compare tests, Ask) fit this data and which to
+delete. Check every idea against the ground rules in README.md: nothing that diagnoses,
+triages or scores people, or ranks communities. Follow docs/swap-in-checklist.md.
 ```
 
 ## 10:35 Specialise the base

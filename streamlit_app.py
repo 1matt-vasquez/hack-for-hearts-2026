@@ -6,9 +6,6 @@ from app.ui import sidebar_data_picker
 
 st.set_page_config(layout="wide", page_icon=":material/favorite:")
 
-if "model_run" not in st.session_state:
-    st.session_state["model_run"] = None
-
 page = st.navigation(
     [
         st.Page(
@@ -23,8 +20,8 @@ page = st.navigation(
             "app_pages/where_when.py",
             title="Where & when",
             icon=":material/location_on:",
-            help="Positive rates by place and over time, with hotspots flagged when a place "
-            "is clearly above the overall rate.",
+            help="Tests and results by place and over time. Places are listed by name, never "
+            "ranked, and small numbers are hidden.",
         ),
         st.Page(
             "app_pages/compare_tests.py",
@@ -32,13 +29,6 @@ page = st.navigation(
             icon=":material/compare_arrows:",
             help="How well a quick test agrees with a reference test: sensitivity, "
             "specificity and agreement with 95% intervals.",
-        ),
-        st.Page(
-            "app_pages/model.py",
-            title="Model",
-            icon=":material/model_training:",
-            help="Train two simple models on any yes/no column, see why a row was flagged, "
-            "and check fairness across groups.",
         ),
         st.Page(
             "app_pages/ask.py",

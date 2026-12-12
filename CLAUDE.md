@@ -31,8 +31,8 @@ To check a change in the real running app without a browser, use Streamlit's age
 
 - **`app/core/`: no Streamlit imports.** All logic lives here and is unit-tested with plain pytest.
   - `data.py`: loads any CSV, whatever its encoding or delimiter. `infer_roles()` classifies every column as id / date / numeric / binary / category / text / latitude / longitude / empty. Pages offer columns by role, never by name. Dates parse ISO first, then day-first (Australian). `to_binary()` maps Positive/Negative, Y/N, 1/0 and similar to nullable booleans.
-  - `insights.py`: rates by group with Wilson intervals, hotspots, trends, and quick-vs-reference test agreement.
-  - `model.py`: logistic regression and HistGradientBoosting behind one `ColumnTransformer`.
+  - `insights.py`: rates by group with Wilson intervals (name order, small numbers marked `suppressed`), trends, and quick-vs-reference test agreement.
+  - `model.py`: logistic regression and HistGradientBoosting behind one `ColumnTransformer`. No page uses it: the Model page was removed under the ground rules. Only build on it for service-level questions (for example, test volumes), never to score people or places.
     - One-hot names use a `§` separator, so SHAP values are summed back to the original columns. `reasons_for_row()` depends on this.
     - `suggest_features()` drops IDs, text, dates, coordinates and columns sharing the target's first word (leakage guard).
   - `llm.py`: `build_summary()` produces a row-free text summary. `ask_claude()` uses `claude-opus-5-5` with server-side fallbacks. With no key it returns a fixed fallback string. Only the summary is ever sent to Claude.
@@ -43,9 +43,15 @@ To check a change in the real running app without a browser, use Streamlit's age
 
 ## Rules for this repo
 
+- **Event ground rules (agreed 12 Dec 2026):**
+  - Synthetic data only.
+  - Build tools for health services, not decisions about people: no diagnosing or triaging patients, and no scoring or ranking of communities. That means no hotspot flags, no league tables, no per-person risk scores and no "why was this person flagged" views.
+  - Data belongs to communities (Indigenous Data Sovereignty, CARE).
+  - Be kind and inclusive.
+
 - Keep page logic schema-agnostic. Never hard-code sample-data column names in `app_pages/` or `app/core/`. Use roles and `prefer=` hints instead.
-- Synthetic data only. Fake places are `Community 01`–`Community 12`; never use real community names. Real organiser data goes in `data/raw/`, which is gitignored.
-- Every prediction view shows `ui.disclaimer()` ("Decision support on synthetic data, not a diagnosis.").
+- Synthetic data only. Fake places are `Community 01`–`Community 12`; never use real community names. The organisers' (synthetic) data goes in `data/raw/`, which is gitignored.
+- Any view that shows a model output shows `ui.disclaimer()` ("Decision support on synthetic data, not a diagnosis.").
 - The app must work with no API key and poor connectivity:
   - System fonts only.
   - The map is the only feature that needs the internet.

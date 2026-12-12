@@ -29,7 +29,7 @@ MIN 2: "Here's what changes." [the decision they make, the time saved]
 ▶ SLIDE 4 (TRUST) · STORY (2:00–2:25)
 • Community control: [ACCHO governs the data; nothing leaves their system; CARE principles]
 • Works offline on a laptop or phone
-• Checked for fairness: works as well for very remote as regional  [show the number]
+• For the health service, not decisions about people: no scores, no ranking of communities, small numbers hidden
 
 ▶ SLIDE 5 (HOW FAR WE GOT + NEXT) · DEMO (2:25–2:50)
 • Built today: [list]

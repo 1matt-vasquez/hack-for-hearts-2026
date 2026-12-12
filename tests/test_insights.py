@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from app.core.data import load_sample_tables
-from app.core.insights import agreement, hotspots, rate_by_group, trend, wilson
+from app.core.insights import agreement, rate_by_group, trend, wilson
 
 
 @pytest.fixture(scope="module")
@@ -49,28 +49,27 @@ def test_agreement_skips_blanks(strep):
     assert out["n"] == strep["lab_result"].notna().sum()
 
 
-def test_rate_by_group_flags_min_n():
+def test_rate_by_group_hides_small_numbers():
     df = pd.DataFrame(
         {"place": ["A"] * 5 + ["B"] * 100, "result": ["Positive"] * 5 + ["Negative"] * 100}
     )
     out = rate_by_group(df, "place", "result", min_n=10).set_index("group")
-    assert out.loc["A", "rate"] == 1.0
-    assert not out.loc["A", "flagged"]
-    assert list(out.columns) == ["n", "positives", "rate", "rate_low", "rate_high", "flagged"]
+    assert bool(out.loc["A", "suppressed"]) and not bool(out.loc["B", "suppressed"])
+    assert out.loc["A", "n"] == 5
+    assert list(out.columns) == ["n", "positives", "rate", "rate_low", "rate_high", "suppressed"]
+
+
+def test_rate_by_group_is_alphabetical_not_ranked(strep):
+    """Ground rule: no scoring or ranking of communities. Places come back in name order."""
+    rates = rate_by_group(strep, "community", "lab_result")
+    assert list(rates["group"]) == sorted(rates["group"])
+    assert "flagged" not in rates.columns
 
 
 def test_rate_by_group_custom_positive():
     df = pd.DataFrame({"g": ["x", "x", "y"], "o": ["High", "Low", "High"]})
     out = rate_by_group(df, "g", "o", positive="High", min_n=1).set_index("group")
     assert out.loc["x", "rate"] == 0.5
-
-
-def test_hotspots_on_sample(strep):
-    rates = rate_by_group(strep, "community", "lab_result")
-    overall = rates["positives"].sum() / rates["n"].sum()
-    hot = hotspots(rates, overall)
-    assert {"Community 03", "Community 08"} <= set(hot["group"])
-    assert len(hot) <= 4
 
 
 def test_trend_monthly(strep):
@@ -86,16 +85,7 @@ def test_trend_none_without_dates(strep):
     assert trend(bad, "d", "o") is None
 
 
-def test_hotspots_none_when_overall_rate_is_zero():
-    rates = pd.DataFrame(
-        {
-            "group": ["A", "B"],
-            "n": [50, 50],
-            "positives": [0, 0],
-            "rate": [0.0, 0.0],
-            "rate_low": [0.0, 0.0],
-            "rate_high": [0.07, 0.07],
-            "flagged": [False, False],
-        }
-    )
-    assert hotspots(rates, 0.0).empty
+def test_insights_has_no_hotspot_ranking():
+    import app.core.insights as insights
+
+    assert not hasattr(insights, "hotspots")

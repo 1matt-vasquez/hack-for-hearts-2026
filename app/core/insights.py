@@ -1,4 +1,8 @@
-"""Where/when rates, hotspots and test-agreement metrics. No Streamlit imports here."""
+"""Where/when rates and test-agreement metrics. No Streamlit imports here.
+
+Ground rule: no scoring or ranking of communities. Rates by place come back in name order,
+with small numbers marked for hiding, and nothing is flagged.
+"""
 
 from __future__ import annotations
 
@@ -39,9 +43,10 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 def rate_by_group(
     df: pd.DataFrame, group: str, outcome: str, positive: str | None = None, min_n: int = 10
 ) -> pd.DataFrame:
-    """Positive rate per group with 95% intervals.
+    """Tests and positive rate per group with 95% intervals, in name order (never ranked).
 
-    Flagged = at least `min_n` tests and the interval sits clearly above the overall rate.
+    `suppressed` marks groups with fewer than `min_n` results: small numbers can identify
+    people, so pages hide their positives and rate.
     """
     o = outcome_as_bool(df[outcome], positive)
     d = pd.DataFrame({"group": df[group].astype("string"), "o": o}).dropna()
@@ -51,19 +56,8 @@ def rate_by_group(
     bounds = [wilson(k, n) for k, n in zip(g["positives"], g["n"], strict=True)]
     g["rate_low"] = [b[0] for b in bounds]
     g["rate_high"] = [b[1] for b in bounds]
-    overall = g["positives"].sum() / g["n"].sum() if g["n"].sum() else 0.0
-    g["flagged"] = (g["n"] >= min_n) & (g["rate_low"] > overall)
-    return g.sort_values("rate", ascending=False, kind="stable").reset_index(drop=True)
-
-
-def hotspots(
-    rates: pd.DataFrame, overall_rate: float, ratio: float = 1.5, min_n: int = 10
-) -> pd.DataFrame:
-    """Groups clearly above the overall rate, or at least `ratio` times it with enough tests."""
-    if overall_rate <= 0:  # nothing positive anywhere: no hotspots
-        return rates.iloc[0:0]
-    high = (rates["rate"] >= ratio * overall_rate) & (rates["n"] >= min_n)
-    return rates[rates["flagged"] | high].reset_index(drop=True)
+    g["suppressed"] = g["n"] < min_n
+    return g.sort_values("group", kind="stable").reset_index(drop=True)
 
 
 def trend(

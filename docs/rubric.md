@@ -27,10 +27,10 @@ Last updated 11 Dec 2026, evening (pre-build).
 | Helps the people tackling RHD: field teams, clinics | About page template; user picked at 10:35 | ◐ |
 | Uses the synthetic data set(s) | Any CSV loads; multi-file upload | ✅ |
 | Respects community control of data (Indigenous data sovereignty) | About page: CARE and Maiam nayri Wingara; no rows sent to AI; synthetic-only banners | ◐ (needs a sentence specific to the brief) |
-| Cultural safety | Neutral fake place names; plain language; decision support, not diagnosis | ◐ |
+| Cultural safety | Neutral fake place names; plain language; no ranking of communities, small numbers hidden | ◐ |
 | Low connectivity | Works offline on a laptop; system fonts; map is the only online piece | ✅ |
 | Clinic workload | [The feature must save time, not add data entry] | ✗ |
-| Uses AI meaningfully | Explainable model (SHAP reasons), fairness check, optional Claude summary chat | ◐ |
+| Uses AI meaningfully | Optional Claude summary chat; [the AI feature chosen for the brief, at service level] | ✗ |
 
 ## D. Judges and what they'll probe
 

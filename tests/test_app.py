@@ -10,7 +10,6 @@ PAGES = {
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
-    "app_pages/model.py": "Model",
     "app_pages/ask.py": "Ask",
     "app_pages/about.py": "About",
 }
@@ -55,12 +54,31 @@ def test_upload_csv_becomes_active_table():
     assert at.selectbox(key="active_table").value == "clinic_tests"
 
 
-def test_where_when_flags_hotspots():
+def test_where_when_lists_places_by_name_without_ranking():
+    """Ground rule: no scoring or ranking of communities."""
     at = _app()
     at.switch_page("app_pages/where_when.py").run()
     assert not at.exception
-    hot = at.dataframe[0].value  # the hotspot table is the first table on the page
-    assert {"Community 03", "Community 08"} <= set(hot["Place"])
+    places = at.dataframe[0].value
+    assert list(places["Place"]) == sorted(places["Place"])
+    assert "Hotspot" not in places.columns
+    labels = [m.label for m in at.metric]
+    assert not any("hotspot" in label.lower() for label in labels)
+
+
+def test_where_when_hides_small_numbers():
+    at = _app()
+    at.switch_page("app_pages/where_when.py").run()
+    at.number_input(key="ww_min_n").set_value(1000).run()
+    assert not at.exception
+    places = at.dataframe[0].value
+    assert places["Positive"].isna().all() and places["Rate"].isna().all()
+    assert places["Results"].notna().all()
+
+
+def test_no_page_triages_people():
+    """Ground rule: no diagnosing or triaging patients. There is no per-row flagging page."""
+    assert not (Path(ENTRY).parent / "app_pages/model.py").exists()
 
 
 def test_compare_tests_shows_sensitivity():
@@ -69,17 +87,6 @@ def test_compare_tests_shows_sensitivity():
     assert not at.exception
     labels = [m.label for m in at.metric]
     assert "Sensitivity" in labels and "Specificity" in labels
-
-
-def test_model_page_trains():
-    at = _app()
-    at.selectbox(key="active_table").select("patient_register").run()
-    at.switch_page("app_pages/model.py").run()
-    at.selectbox(key="model_target").select("high_risk").run()
-    at.button(key="train").click().run()
-    assert not at.exception, at.exception
-    assert any(m.label.startswith("ROC AUC") for m in at.metric)
-    assert at.session_state["model_run"] is not None
 
 
 def test_ask_without_key_falls_back():
@@ -144,15 +151,3 @@ def test_where_when_explains_unreadable_dates():
     assert not at.exception
     infos = " ".join(i.value for i in at.info)
     assert "couldn't read" in infos.lower() and "when" in infos
-
-
-def test_same_table_name_from_upload_needs_retraining():
-    at = _app()
-    at.switch_page("app_pages/model.py").run()
-    at.button(key="train").click().run()
-    assert at.session_state["model_run"] is not None
-    sample = (Path(ENTRY).parent / "data/sample/strep_a_tests.csv").read_bytes()
-    _upload(at, "strep_a_tests.csv", sample)
-    at.switch_page("app_pages/model.py").run()
-    assert not at.exception
-    assert any("another table" in i.value for i in at.info)
