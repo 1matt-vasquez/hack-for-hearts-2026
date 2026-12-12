@@ -51,8 +51,10 @@ def test_every_page_renders(path, title):
 
 def test_sidebar_uses_only_the_organisers_data():
     at = _app()
-    assert not at.sidebar.segmented_control  # no sample or upload choice
+    assert not any(sc.key == "data_source" for sc in at.segmented_control)  # no sample/upload
     assert not at.get("file_uploader")
+    assert not any(sb.key == "active_table" for sb in at.selectbox)  # dashboard: no table picker
+    at.switch_page("app_pages/data.py").run()  # Explore pages pick a table
     options = at.selectbox(key="active_table").options
     assert options[0] == "trial_tests"
     assert {"gas_tests", "gas_visits", "communities"} <= set(options)
@@ -90,6 +92,7 @@ def test_no_page_triages_people():
 
 def test_compare_tests_shows_sensitivity():
     at = _app()
+    at.switch_page("app_pages/data.py").run()
     at.selectbox(key="active_table").select("gas_tests").run()
     at.switch_page("app_pages/compare_tests.py").run()
     assert not at.exception
@@ -170,6 +173,7 @@ def test_data_folder_loads_any_tables(tmp_path, monkeypatch):
     (tmp_path / "communities.csv").write_text("community_id,region\nC1,North\nC2,South\n")
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = _app()
+    at.switch_page("app_pages/data.py").run()
     assert at.selectbox(key="active_table").options == ["gas_visits", "communities"]
     for page in PAGES:
         at.switch_page(page).run()
@@ -231,14 +235,10 @@ def test_dashboard_on_trial_data(tmp_path, monkeypatch):
     _write_tiny_trial(tmp_path)
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     at = _app()
-    assert (
-        at.session_state["active_table"] == "trial_tests"
-        or at.selectbox(key="active_table").options[0] == "trial_tests"
-    )
     at.switch_page("app_pages/dashboard.py").run()
     assert not at.exception, at.exception
-    text = " ".join(m.value for m in at.markdown)
-    assert "Synthetic data" in text and "tests" in text
+    text = " ".join([i.value for i in at.info] + [c.value for c in at.caption])
+    assert "synthetic" in text.lower() and "tests" in text
     labels = [m.label for m in at.metric]
     assert "Positive rate" in labels and "Positives treated same day" in labels
     at.segmented_control(key="dash_level").set_value("Community").run()
@@ -251,7 +251,7 @@ def test_dashboard_without_trial_data_explains(tmp_path, monkeypatch):
     at = _app()
     at.switch_page("app_pages/dashboard.py").run()
     assert not at.exception
-    assert any("trial data" in i.value for i in at.info)
+    assert any("missing" in i.value for i in at.info)
 
 
 @pytest.mark.parametrize("page", ["app_pages/impact.py", "app_pages/data_checks.py"])

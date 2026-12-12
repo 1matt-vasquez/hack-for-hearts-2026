@@ -213,12 +213,11 @@ SHOW = {
     "rising": "Rising above its own usual",
     "predicted": "Predicted, next 3 months",
 }
-left, right = st.columns([1, 2.4], gap="large")
 month_labels: dict[Any, str] = {}
 month: Any = None
 
-with left:
-    st.subheader("Where the records are", anchor=False)
+with st.sidebar:
+    st.subheader("Map", anchor=False)
     show = st.radio("Show", list(SHOW), format_func=lambda k: SHOW[k], key="map_show")
 
     if show in ("positives", "tests", "arf"):
@@ -272,14 +271,6 @@ with left:
             total_label = f"Predicted positives, {month_labels[month]}"
             total = f"{hp['value'].sum():,.0f}"
 
-    st.markdown(f"**{legend_title}**")
-    st.html(
-        "<div style='height:14px;border-radius:7px;background:linear-gradient(90deg,"
-        + ",".join(f"rgb({r},{g},{b})" for r, g, b in EARTH)
-        + ")'></div><div style='display:flex;justify-content:space-between;font-size:0.8rem;"
-        "opacity:0.75'><span>Fewer</span><span>More</span></div>"
-    )
-    st.caption("Each dot is an invented community. Point at a dot to see its count.")
     google_key = _google_key()
     backgrounds = (["Google Maps"] if google_key else []) + ["Street map", "Outline (offline)"]
     background = st.segmented_control(
@@ -296,9 +287,20 @@ with left:
         st.caption(
             "Google Maps: add `GOOGLE_MAPS_API_KEY` to `.streamlit/secrets.toml` to switch it on."
         )
-    st.metric(total_label, total)
 
-with right:
+with st.container(horizontal=True, vertical_alignment="center", gap="large"):
+    st.metric(total_label, total, border=True, width="content")
+    with st.container(width=320):
+        st.markdown(f"**{legend_title}**")
+        st.html(
+            "<div style='height:14px;border-radius:7px;background:linear-gradient(90deg,"
+            + ",".join(f"rgb({r},{g},{b})" for r, g, b in EARTH)
+            + ")'></div><div style='display:flex;justify-content:space-between;"
+            "font-size:0.8rem;opacity:0.75'><span>Fewer</span><span>More</span></div>"
+        )
+    st.caption("Each dot is an invented community. Point at a dot to see its count.")
+
+with st.container():
     if background == "Google Maps" and google_key:
         st.iframe(
             _google_map_html(
@@ -306,7 +308,7 @@ with right:
                 _heat_png(pts[["lon", "lat", "weight"]]),
                 pts[["community", "label", "lat", "lon"]],
             ),
-            height=600,
+            height=500,
             alt=f"Google map of Australia showing {legend_title.lower()} around the invented "
             "trial communities, as a heat overlay with a dot for each community",
         )
@@ -361,7 +363,7 @@ with right:
                 map_style="light" if street else None,
                 tooltip={"text": "{community}\n{label}"},
             ),
-            height=600,
+            height=500,
             alt=f"Map of Australia with state borders showing {legend_title.lower()} around the "
             "invented trial communities, as a heat layer with a dot for each community",
         )

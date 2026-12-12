@@ -71,7 +71,7 @@ def cached_roles(df: pd.DataFrame) -> dict[str, Role]:
     return infer_roles(df)
 
 
-def sidebar_data_picker() -> None:
+def sidebar_data_picker(show_tables: bool = True) -> None:
     """Load the organisers' dataset and choose the active table. Stores both in session state.
 
     The app uses only the organisers' synthetic dataset from GitHub (copied into data/trial).
@@ -101,7 +101,7 @@ def sidebar_data_picker() -> None:
                 "trial_tests": pd.concat([tables["trial_tests"], extra], ignore_index=True),
             }
         st.session_state["tables"] = tables
-        if tables:
+        if tables and show_tables:
             st.selectbox("Active table", list(tables), key="active_table")
         if recorded:
             st.caption(f"Includes {len(recorded):,} tests recorded in clinics and synced.")
@@ -294,6 +294,7 @@ def series_chart(
     stack: bool = False,
     percent: bool = False,
     fmt: str | None = None,
+    height: int | None = None,
 ) -> None:
     """One line or bar per value of `series`, over a time `x`. Gaps stay gaps."""
     fmt = fmt or ("percent" if percent else "%,d")
@@ -301,6 +302,7 @@ def series_chart(
     names = [c for c in wide.columns if c != x]
     st.echarts_chart(
         {
+            "textStyle": {"fontSize": 13},
             "tooltip": {"trigger": "axis", "valueFormatter": fmt},
             "legend": {"top": 0},
             "grid": {"containLabel": True, "left": 8, "right": 16, "top": 36},
@@ -319,6 +321,7 @@ def series_chart(
             ],
         },
         alt=alt,
+        height=height or "content",
     )
 
 

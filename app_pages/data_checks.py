@@ -66,7 +66,12 @@ st.dataframe(
 
 names = sorted(cm["community"].dropna().unique())
 default = quiet["community"].iloc[0] if len(quiet) else names[0]
-pick = st.selectbox("See one community's own tests each month", names, index=names.index(default))
+with st.sidebar:
+    st.subheader("Community", anchor=False)
+    pick = st.selectbox(
+        "See one community's own tests each month", names, index=names.index(default)
+    )
+st.markdown(f"**{pick}: tests each month**")
 own = cm[cm["community"] == pick][["month", "tests"]].assign(series="Tests")
 flagged = quiet[quiet["community"] == pick]["month"]
 if len(flagged):

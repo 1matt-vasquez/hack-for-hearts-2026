@@ -179,9 +179,12 @@ if not needed <= set(tables):
     st.info("The programs need the register tables (initiatives, monthly counts, population).")
 else:
     options = program_options(tables)
-    pick = st.selectbox(
-        "Program", list(options), format_func=lambda k: options[k], key="program_pick"
-    )
+    with st.sidebar:
+        st.subheader("Modelled program", anchor=False)
+        pick = st.selectbox(
+            "Program", list(options), format_func=lambda k: options[k], key="program_pick"
+        )
+    st.markdown(f"**{options[pick]}** (pick another in the sidebar)")
     prog = _program(str(len(tables["monthly_counts"])), pick)
     better_low = prog["effect_on"] != "adherence"  # fewer ARF cases is better
     years_b = f"{prog['before'][0]}–{prog['before'][1]}"

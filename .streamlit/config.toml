@@ -10,9 +10,16 @@ linkColor = "#0B5C5C"
 borderColor = "#CBD5D1"
 font = "sans-serif"
 baseRadius = "medium"
+# Projector-friendly: little empty space above the page, a compact page title.
+paddingTop = "0.5rem"
+paddingBottom = "1rem"
+headingFontSizes = ["2rem", "1.4rem", "1.15rem", "1rem", "0.9rem", "0.8rem"]
 # Colour-blind-safe categorical palette (Okabe-Ito based), teal first.
 chartCategoricalColors = ["#0F6E6E", "#C2410C", "#0072B2", "#CC79A7", "#E69F00", "#56B4E9", "#555555"]
 chartSequentialColors = ["#EEF7F6", "#D3ECE9", "#AEDBD6", "#86C8C1", "#5EB3AB", "#3A9C94", "#22857D", "#137067", "#0B5A53", "#06443F"]
+
+[theme.sidebar]
+paddingTop = "0.5rem"
 
 [server]
 maxUploadSize = 50

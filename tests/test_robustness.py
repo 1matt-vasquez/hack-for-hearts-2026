@@ -90,6 +90,7 @@ def test_switching_tables_keeps_pages_alive():
     at.switch_page("app_pages/where_when.py").run()
     at.switch_page("app_pages/compare_tests.py").run()
     for table in ("gas_tests", "communities", "arf_episodes"):
+        at.switch_page("app_pages/data.py").run()  # the table picker lives on Explore pages
         at.selectbox(key="active_table").select(table).run()
         for page in PAGES:
             at.switch_page(page).run()
