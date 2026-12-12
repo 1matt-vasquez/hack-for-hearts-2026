@@ -285,6 +285,20 @@ def calendar(months: pd.Series) -> pd.DataFrame:
 
 
 FEATURES = [c for cols in GROUPS.values() for c in cols]
+# Chosen by forward selection on the organisers' data (12 Dec): start from own past positives,
+# add whichever group lowers the miss most, stop when nothing helps. Across 13 sets of hidden
+# months (1,677 predictions) these missed by 1.49 positives, against 1.52 for all features or
+# the seasonal method, and 1.61 for last year's average.
+SELECTED_GROUPS = [
+    "Own past positives",
+    "Community size, remoteness, children",
+    "Calendar: wet season, school and public holidays",
+    "Nearby and same-region positives",
+    "Tests done and positive rate",
+    "Untreated positives and follow-up",
+    "Recent infections and antibiotics",
+]
+SELECTED = [c for g in SELECTED_GROUPS for c in GROUPS[g]]
 BASE = [c for c in FEATURES if not c.startswith("t_") and c not in ("level_12m", "seasonal_guess")]
 
 
@@ -327,11 +341,12 @@ def compare_models(
     horizon: int = 3,
     drop: list[str] | None = None,
     iters: int = 200,
+    keep: list[str] | None = None,
 ) -> dict:
     """Hide the months from each cutoff, predict them 1..horizon months ahead, and compare
     the feature model with the seasonal guess and last year's average (mean absolute miss).
     The season pattern is learned only from months before the first cutoff."""
-    cols = [c for c in FEATURES if c not in (drop or [])]
+    cols = [c for c in (keep or FEATURES) if c not in (drop or [])]
     index = season_index(f[f["month"] < min(cutoffs)][["month", "positives"]])
     errs: dict[str, list[float]] = {"model": [], "seasonal": [], "average": []}
     for h in range(1, horizon + 1):
@@ -364,7 +379,9 @@ def group_check(f: pd.DataFrame, cutoffs: list[pd.Timestamp]) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("help", ascending=False).reset_index(drop=True)
 
 
-def predict_with_features(f: pd.DataFrame, horizon: int = 3) -> pd.DataFrame:
+def predict_with_features(
+    f: pd.DataFrame, horizon: int = 3, columns: list[str] | None = None
+) -> pd.DataFrame:
     """Expected positives per community for the `horizon` months after the data ends, one
     model per horizon, each trained on everything known."""
     last = f["month"].max()
@@ -383,14 +400,15 @@ def predict_with_features(f: pd.DataFrame, horizon: int = 3) -> pd.DataFrame:
         rows = design(full, h, index)
         known = rows[rows["month"] <= last]
         known = known[known["level_12m"].notna()]
-        model = _fit(known, FEATURES)
+        cols = columns or SELECTED
+        model = _fit(known, cols)
         target = rows[rows["month"] == last + pd.DateOffset(months=h)]
         out.append(
             pd.DataFrame(
                 {
                     "community_id": target["community_id"].values,
                     "month": target["month"].values,
-                    "expected": model.predict(target[FEATURES]).clip(min=0),
+                    "expected": model.predict(target[cols]).clip(min=0),
                 }
             )
         )

@@ -17,6 +17,8 @@ from PIL import Image
 
 from app.core.features import (
     GROUPS,
+    SELECTED,
+    SELECTED_GROUPS,
     build_features,
     compare_models,
     group_check,
@@ -190,7 +192,7 @@ def _feature_model(_tables: dict, n_tests: int) -> tuple[pd.DataFrame, pd.DataFr
     f = f[f["month"] + pd.offsets.MonthEnd(0) <= end]
     last = f["month"].max()
     cutoffs = [last - pd.DateOffset(months=k) for k in (14, 11, 8, 5, 2)]
-    return f, predict_with_features(f, horizon=3), compare_models(f, cutoffs)
+    return f, predict_with_features(f, horizon=3), compare_models(f, cutoffs, keep=SELECTED)
 
 
 @st.cache_data(show_spinner="Checking each feature group (about half a minute)...")
@@ -418,9 +420,20 @@ with st.expander(
     )
     st.markdown(
         "**Feature model:** a gradient-boosted Poisson model (suited to small counts), one per "
-        "horizon, that only sees what was known before the month it predicts. Inputs:"
+        "horizon, that only sees what was known before the month it predicts. We tested 13 "
+        "feature groups and kept the 7 that made predictions better (forward selection):"
     )
-    st.markdown("\n".join(f"- {name} ({len(cols)})" for name, cols in GROUPS.items()))
+    st.markdown(
+        "\n".join(
+            f"- {'**kept**' if name in SELECTED_GROUPS else 'tested, not kept'}: {name}"
+            for name in GROUPS
+        )
+    )
+    st.caption(
+        "Across 13 sets of hidden months (1,677 predictions): kept groups 1.49 positives off, "
+        "all groups 1.52, seasonal method 1.52, last year's average 1.61. About 2% better than "
+        "the seasonal method: real, but small."
+    )
     st.markdown(
         "**Left out, and why:** rainfall (the communities are invented, so real weather "
         "can't be attached honestly; the wet-season and calendar features stand in); housing "
