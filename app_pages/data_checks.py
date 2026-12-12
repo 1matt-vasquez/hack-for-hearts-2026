@@ -28,7 +28,10 @@ tests = tables["trial_tests"]
 
 @st.cache_data(show_spinner=False)
 def _months(tests: pd.DataFrame) -> pd.DataFrame:
-    return community_months(tests)
+    """Community months, complete months only: an unfinished last month always looks quiet."""
+    cm = community_months(tests)
+    end = tests["visit_date"].max().normalize()
+    return cm[cm["month"] + pd.offsets.MonthEnd(0) <= end]
 
 
 cm = _months(tests)

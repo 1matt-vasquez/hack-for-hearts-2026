@@ -140,7 +140,8 @@ def test_parse_dates_iso_and_australian():
 
 
 def test_trial_folder_has_every_table(trial_tables):
-    assert len(trial_tables) == 20
+    assert len(trial_tables) == 19  # all but the big dose table (see SKIP_TABLES)
+    assert "prophylaxis_doses" not in trial_tables
     assert {"gas_tests", "gas_visits", "communities", "arf_episodes"} <= set(trial_tables)
 
 

@@ -102,7 +102,7 @@ def test_compare_tests_shows_sensitivity():
 
 def test_floating_chat_answers_common_questions():
     at = _app()  # the chat floats on every page, starting with the dashboard
-    assert any("not live AI" in c.value for c in at.caption)
+    assert any("not live ai" in c.value.lower() for c in at.caption)
     at.chat_input(key="float_input").set_value("Where should we send support?").run()
     assert not at.exception, at.exception
     replies = [m for m in at.chat_message if m.name == "assistant"]
@@ -373,3 +373,12 @@ def test_heat_map_positive_rate_shows_percent():
     assert at.radio(key="map_show").value == "rate"  # opens on the rate, not raw counts
     total = next(m.value for m in at.metric if m.label.startswith("Positive rate"))
     assert total.endswith("%")
+
+
+def test_floating_chat_clear_empties_it():
+    at = _app()
+    at.chat_input(key="float_input").set_value("When is Strep A busiest?").run()
+    assert any(m.name == "assistant" for m in at.chat_message)
+    at.button(key="float_clear").click().run()
+    assert not at.exception, at.exception
+    assert not at.chat_message

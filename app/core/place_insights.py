@@ -141,7 +141,8 @@ def place_signals(
                 f"Predicted to rise in {nxt:%B}: about {r['value']:.0f} positives "
                 f"(usual {r['usual']:.0f})"
             )
-    recent_quiet = quiet[quiet["month"] > end - pd.DateOffset(months=3)]
+    # the last month in the data may be unfinished: never call it quiet
+    recent_quiet = quiet[(quiet["month"] > end - pd.DateOffset(months=3)) & (quiet["month"] <= end)]
     names = tests.groupby("community")["community_id"].first()
     for comm, g in recent_quiet.groupby("community"):
         months = ", ".join(f"{m:%b}" for m in sorted(g["month"]))

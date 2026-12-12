@@ -44,7 +44,7 @@ def data_dir() -> Path:
     return Path(os.environ.get("DATA_DIR") or DEFAULT_DATA_DIR)
 
 
-@st.cache_data(show_spinner="Loading the trial data...", max_entries=4)
+@st.cache_resource(show_spinner="Loading the trial data...", max_entries=2)
 def _folder_tables(folder: str, stamp: float) -> dict[str, pd.DataFrame]:
     del stamp  # only part of the cache key, so edited files reload
     tables = load_folder_tables(Path(folder))

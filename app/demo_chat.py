@@ -81,7 +81,9 @@ def _testing() -> str:
 
 
 def _quiet() -> str:
-    recent = D.quiet[D.quiet["month"] > D.end - pd.DateOffset(months=3)]
+    recent = D.quiet[
+        (D.quiet["month"] > D.end - pd.DateOffset(months=3)) & (D.quiet["month"] <= D.end)
+    ]
     if recent.empty:
         return "No community went quiet in the last three months."
     items = [
@@ -171,10 +173,7 @@ KEYWORDS = {
 }
 
 
-NOTE = (
-    "**Demo chat.** Answers are pre-written and filled with numbers from the organisers' "
-    "synthetic data. It is not live AI: nothing is sent anywhere, and it works offline."
-)
+NOTE = "**Demo chat:** pre-written answers from the organisers' synthetic data. Not live AI."
 
 
 def _answer(question: str) -> str:
@@ -187,39 +186,66 @@ def _answer(question: str) -> str:
     return "In this demo I can answer these questions:\n" + "\n".join(f"- {k}" for k in ANSWERS)
 
 
-def render(tables: dict[str, pd.DataFrame], prefix: str, keep: int = 12, height: int = 360) -> None:
-    """Question pills on top, the conversation in a box that scrolls itself to the newest
-    answer, and the typing box at the bottom. `prefix` keeps the widget keys apart; both places
-    share one conversation."""
+def _ask(question: str) -> None:
+    history = st.session_state.setdefault("demo_chat", [])
+    history.append({"role": "user", "content": question})
+    history.append({"role": "assistant", "content": _answer(question)})
+
+
+def _on_pick(prefix: str) -> None:
+    """A question pill was tapped: answer it, then un-select the pill so it can be tapped again."""
+    question = st.session_state.get(f"{prefix}_pick")
+    if question:
+        _ask(question)
+    st.session_state[f"{prefix}_pick"] = None
+
+
+def _on_type(prefix: str) -> None:
+    question = st.session_state.get(f"{prefix}_input")
+    if question:
+        _ask(question)
+
+
+def _on_clear(prefix: str) -> None:
+    st.session_state["demo_chat"] = []
+    st.session_state[f"{prefix}_pick"] = None
+
+
+def render(tables: dict[str, pd.DataFrame], prefix: str, max_height: int = 300) -> None:
+    """One panel: the common questions at the top, then the conversation, which only appears
+    once there is one and grows as it fills (then scrolls itself to the newest answer). The
+    typing box sits underneath. `prefix` keeps widget keys apart; all places share one chat."""
     global D
     D = _Lazy(tables)
     history = st.session_state.setdefault("demo_chat", [])
-    picked = st.pills(
-        "Common questions",
-        list(ANSWERS),
-        selection_mode="single",
-        key=f"{prefix}_pick",
-        default=None,
-        label_visibility="collapsed",
-    )
-    box = st.container(height=height, autoscroll=True, border=True)
-    typed = st.chat_input("Ask about this data (demo)", key=f"{prefix}_input")
-    last_key = f"{prefix}_last"
-    question = typed or (picked if picked and st.session_state.get(last_key) != picked else None)
-    if question:
-        if picked:
-            st.session_state[last_key] = picked
-        history.append({"role": "user", "content": question})
-        history.append({"role": "assistant", "content": _answer(question)})
-    with box:
-        if not history:
-            st.caption("Tap a question above, or type one below.")
-        for msg in history[-keep:]:
+    # One panel that scrolls as a whole: questions at the top, the conversation underneath,
+    # always jumping to the newest answer. Empty chat: just the questions, no extra space.
+    with st.container(
+        height=min(max_height, 170 + 90 * len(history)) if history else "content",
+        autoscroll=True if history else None,
+        border=True,
+    ):
+        st.pills(
+            "Common questions",
+            list(ANSWERS),
+            selection_mode="single",
+            key=f"{prefix}_pick",
+            on_change=_on_pick,
+            args=(prefix,),
+            label_visibility="collapsed",
+        )
+        for msg in history:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
-    if history and st.button(
-        "Clear chat", icon=":material/delete_sweep:", key=f"{prefix}_clear", type="tertiary"
-    ):
-        st.session_state["demo_chat"] = []
-        st.session_state[last_key] = None
-        st.rerun()
+        if history:
+            st.button(
+                "Clear chat",
+                icon=":material/delete_sweep:",
+                key=f"{prefix}_clear",
+                type="tertiary",
+                on_click=_on_clear,
+                args=(prefix,),
+            )
+    st.chat_input(
+        "Ask about this data (demo)", key=f"{prefix}_input", on_submit=_on_type, args=(prefix,)
+    )

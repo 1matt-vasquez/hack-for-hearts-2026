@@ -115,7 +115,12 @@ def _unique_names(names: list[str]) -> list[str]:
     return out
 
 
-def load_folder_tables(folder: Path) -> dict[str, pd.DataFrame]:
+# Too big for a free hosted server (568k rows, 25 MB) and not used by any page; the yearly
+# summary (adherence_summary) carries the same information.
+SKIP_TABLES = {"prophylaxis_doses"}
+
+
+def load_folder_tables(folder: Path, skip: set[str] = SKIP_TABLES) -> dict[str, pd.DataFrame]:
     """Every CSV under `folder` (any depth, skipping hidden folders), keyed by file stem.
 
     Files that share a stem are keyed by their path inside `folder` instead, e.g. "a/results".
@@ -127,6 +132,7 @@ def load_folder_tables(folder: Path) -> dict[str, pd.DataFrame]:
         p
         for p in folder.rglob("*.csv")
         if not any(part.startswith(".") for part in p.relative_to(folder).parts)
+        and p.stem not in skip
     )
     stems = [p.stem for p in paths]
     tables = {}

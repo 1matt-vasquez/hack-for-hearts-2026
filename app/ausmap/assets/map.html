@@ -49,6 +49,15 @@ const CLOSE = 6;  // from this zoom level, show communities instead of regions
 const map = L.map("map", {minZoom: 3, maxZoom: 17, scrollWheelZoom: false, zoomSnap: .5});
 const all = () => map.fitBounds([[-43.8, 112.8], [-10, 153.8]]);
 all();
+// Keep the view when the page redraws the map (another layer, month or measure).
+const VIEW = "hfh_map_view";
+const remember = () => { try { const c = map.getCenter(); localStorage.setItem(VIEW, JSON.stringify({lat: c.lat, lng: c.lng, zoom: map.getZoom()})); } catch (e) {} };
+const forget = () => { try { localStorage.removeItem(VIEW); } catch (e) {} };
+try {
+  const saved = JSON.parse(localStorage.getItem(VIEW) || "null");
+  if (saved && !D.focus) map.setView([saved.lat, saved.lng], saved.zoom, {animate: false});
+} catch (e) {}
+map.on("moveend", remember);
 
 // The outline is always there. Tiles cover it when the internet works.
 map.createPane("outline").style.zIndex = 150;
@@ -161,7 +170,7 @@ map.on("click", () => map.scrollWheelZoom.enable());
 map.on("mouseout", () => map.scrollWheelZoom.disable());
 
 const home = L.control({position: "topright"});
-home.onAdd = () => { const b = make("button", "Show all of Australia", "home"); b.type = "button"; L.DomEvent.disableClickPropagation(b); b.onclick = () => { map.closePopup(); panel.classList.remove("open"); all(); }; return b; };
+home.onAdd = () => { const b = make("button", "Show all of Australia", "home"); b.type = "button"; L.DomEvent.disableClickPropagation(b); b.onclick = () => { map.closePopup(); panel.classList.remove("open"); all(); forget(); }; return b; };
 home.addTo(map);
 L.control.scale({imperial: false}).addTo(map);
 

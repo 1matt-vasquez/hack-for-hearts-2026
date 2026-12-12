@@ -96,4 +96,4 @@ if "trial_tests" in st.session_state.get("tables", {}):
         with st.popover("Ask the data", icon=":material/forum:", type="primary"):
             with st.container(width=380):
                 st.caption(NOTE)
-                render(st.session_state["tables"], prefix="float")
+                render(st.session_state["tables"], prefix="float", max_height=430)
