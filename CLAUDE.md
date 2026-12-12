@@ -50,7 +50,7 @@ To check a change in the real running app without a browser, use Streamlit's age
   - Be kind and inclusive.
 
 - Keep page logic schema-agnostic. Never hard-code sample-data column names in `app_pages/` or `app/core/`. Use roles and `prefer=` hints instead.
-- Synthetic data only. Fake places are `Community 01`–`Community 12`; never use real community names. The organisers' (synthetic) data goes in `data/raw/`, which is gitignored.
+- Synthetic data only. Fake places are `Community 01`–`Community 12`; never use real community names. The organisers' synthetic trial data is committed in `data/trial/` (CC BY-NC 4.0, credit Interfuze) and loads by default; `data/raw/` is a gitignored local fallback.
 - Any view that shows a model output shows `ui.disclaimer()` ("Decision support on synthetic data, not a diagnosis.").
 - The app must work with no API key and poor connectivity:
   - System fonts only.

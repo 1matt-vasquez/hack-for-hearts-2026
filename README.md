@@ -2,9 +2,15 @@
 
 A reusable Streamlit base for the **Hack for Hearts** hackathon (AI Disrupt Summit 2026, Perth, 12 Dec 2026). The theme is using AI to help prevent rheumatic heart disease (RHD), working alongside field teams that test for Strep A at the point of care in remote communities.
 
-> **Synthetic data only.** Everything in `data/sample/` is made up by `scripts/make_mock_data.py`. Never put real patient data in this repo or in a hosted copy of the app.
+**Our team's Hack for Hearts project.** The **Clinic dashboard** helps a clinic manager see Strep A testing, positive rates and time to treatment month by month, for a region or one community. It gives a plain-English read-out and shows the data's problems openly. It opens by default.
 
-The real brief and data sets arrive on the day. This base exists so the team spends the day on the problem, not on setup. Every page works with **any CSV**: you pick the columns.
+> **Synthetic data only.** Every record here is made up by a script. No real people, communities or trial data.
+
+## The data
+
+`data/trial/` is the organisers' synthetic dataset, copied unchanged from [perth-ai/hack-for-hearts-data](https://github.com/perth-ai/hack-for-hearts-data) (commit `feca834`). Credit: **Hack for Hearts synthetic dataset, Interfuze**, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); see `data/trial/LICENSE` and `data/trial/README.md`. It is not real clinical or trial data and must not be used to compare, rank or describe real places.
+
+`data/sample/` holds our own small mock tables from before the data was released (made by `scripts/make_mock_data.py`). The other pages work with **any CSV**: you pick the columns.
 
 ## Run it
 

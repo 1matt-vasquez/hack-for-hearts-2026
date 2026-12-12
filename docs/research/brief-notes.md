@@ -42,7 +42,7 @@ Video: "Field teams are already testing for Strep A in remote communities. Your 
 Silver's "flag communities going quiet" means data quality judged against each community's *own* history, never a league table.
 
 ## How the day runs
-- **11:30 data out.** Repo: `https://github.com/perth-ai/hack-for-hearts-data`. It's a template repo, cloned locally to `data/raw/hack-for-hearts-data` (gitignored).
+- **11:30 data out.** Repo: `https://github.com/perth-ai/hack-for-hearts-data`. It's a template repo, cloned at 11:30 and copied unchanged into `data/trial/` of our team repo (lucathebazooka/hack-for-hearts-2026, public).
 - **Every team works in its own PUBLIC GitHub repo,** made with "Use this template".
   - Paste its address on the hub's Team tab, and push little and often: the projector shows commit counts.
   - `scripts/into_team_repo.sh <team repo>` copies our app in. It leaves out docs/, secrets and caches.
@@ -66,7 +66,7 @@ Silver's "flag communities going quiet" means data quality judged against each c
 - Made by Interfuze. Licence: CC BY-NC 4.0, credit "Hack for Hearts synthetic dataset, Interfuze".
 - Region labels are neutral and community and clinic names are invented. "Do not use it to compare, rank or describe real places."
 - Contents: 19 CSVs, `data_dictionary.csv`, and the HL7 file with its guide (`README_POCT_HL7.md`).
-- **The app loads all 20 tables in about 2 seconds:** sidebar → Trial data. It reads `data/raw/` by default, or `$DATA_DIR`.
+- **The app loads all 20 tables in about 2 seconds:** sidebar → Trial data. It reads `data/trial/` by default, then `data/raw/`, or `$DATA_DIR`.
 
 | Area | Tables (rows) |
 |---|---|

@@ -13,7 +13,8 @@ dist/
 .env.*
 .streamlit/secrets.toml
 
-# Real or organiser-supplied data stays local (synthetic sample lives in data/sample/)
+# Local copies of data stay out of git. The organisers' synthetic trial data is committed in
+# data/trial/ (as a template copy would have it); the mock sample is in data/sample/.
 data/raw/
 
 # Streamlit agent skills (environment-specific symlinks into .venv)

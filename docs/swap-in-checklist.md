@@ -3,7 +3,7 @@
 Work top to bottom. Each step names the file to change. The base runs on any CSV without code changes, so steps 1–4 need no coding.
 
 ## 1. Load and look (no code, about 10 minutes)
-- [ ] Save the organisers' files in `data/raw/` (gitignored: never commit them).
+- [ ] Done 12 Dec: the organisers' data is in `data/trial/` (committed, credited), and the app loads it by default.
 - [ ] `make run`, then in the sidebar choose **Upload CSVs** and add every file.
 - [ ] **Data** page, each table: row count, column types (the "Type" column), missing values. Note anything typed wrong. For example, a date read as text, or a yes/no read as a category.
 - [ ] **Ask** page: copy the summary into Claude Code and ask "What questions can this data answer for a field team?"

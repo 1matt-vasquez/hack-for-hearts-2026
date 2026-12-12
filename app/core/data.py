@@ -16,8 +16,11 @@ Role = Literal[
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE_DIR = ROOT / "data" / "sample"
-# The organisers' data: set DATA_DIR to its folder, or put it in data/raw (gitignored).
-DEFAULT_DATA_DIR = ROOT / "data" / "raw"
+# The organisers' synthetic trial data, committed in data/trial (CC BY-NC 4.0, Interfuze).
+# Falls back to data/raw (gitignored); set DATA_DIR to use any other folder.
+DEFAULT_DATA_DIR = (
+    ROOT / "data" / "trial" if (ROOT / "data" / "trial").is_dir() else ROOT / "data" / "raw"
+)
 
 TRUE_WORDS = {
     "positive",
