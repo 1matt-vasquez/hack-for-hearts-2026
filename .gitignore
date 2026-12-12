@@ -34,3 +34,6 @@ artifacts/
 
 # Superpowers plan workspaces (scratch)
 .superpowers/
+
+# Notes from conversations (transcripts, names): kept off the public repo
+docs/private/
