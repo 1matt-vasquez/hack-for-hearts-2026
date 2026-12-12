@@ -36,8 +36,15 @@ def google_tiles(key):
 
 
 def density_grid(points, spread=1.4):
-    """Add one smooth hill per community. A taller hill means more records there."""
-    lon, lat = np.arange(BOX[0], BOX[1], 0.25), np.arange(BOX[2], BOX[3], 0.25)
+    """Add one smooth hill per community. A taller hill means more records there.
+    The grid is finer for tighter hills, and only covers the area around the communities."""
+    step = min(0.25, spread / 4)
+    pad = 4 * spread
+    west = max(BOX[0], points["lon"].min() - pad) if len(points) else BOX[0]
+    east = min(BOX[1], points["lon"].max() + pad) if len(points) else BOX[1]
+    south = max(BOX[2], points["lat"].min() - pad) if len(points) else BOX[2]
+    north = min(BOX[3], points["lat"].max() + pad) if len(points) else BOX[3]
+    lon, lat = np.arange(west, east, step), np.arange(south, north, step)
     gx, gy = np.meshgrid(lon, lat)
     z = np.zeros_like(gx)
     for p in points.itertuples():
@@ -47,12 +54,12 @@ def density_grid(points, spread=1.4):
     return lon, lat, z
 
 
-def _glow(points, top):
+def _glow(points, top=None, spread=1.4):
     if not points["records"].sum():
         return []
-    contours = contourpy.contour_generator(
-        *density_grid(points), fill_type=contourpy.FillType.OuterOffset
-    )
+    grid = density_grid(points, spread)
+    top = grid[2].max() if top is None or spread != 1.4 else top
+    contours = contourpy.contour_generator(*grid, fill_type=contourpy.FillType.OuterOffset)
     layers = []
     for share, colour in zip(LEVELS, RAMP):
         polygons, offsets = contours.filled(share * top, 1e12)
@@ -110,6 +117,12 @@ def build_map(points, regions, top, tiles=None, focus=None, insights=None, regio
         "tiles": tiles or STREET,
         "states": outline,
         "glow": _glow(points, top),
+        # Sharper glow as you zoom in: broad across Australia, tight around each community.
+        "glows": [
+            {"min": 0, "max": 5, "layers": _glow(points, spread=1.0)},
+            {"min": 5, "max": 7.5, "layers": _glow(points, spread=0.4)},
+            {"min": 7.5, "max": 99, "layers": _glow(points, spread=0.12)},
+        ],
         "places": places,
         "regions": groups,
         "focus": focus,

@@ -17,7 +17,6 @@ PAGES = [
     "app_pages/data.py",
     "app_pages/where_when.py",
     "app_pages/compare_tests.py",
-    "app_pages/ask.py",
     "app_pages/about.py",
 ]
 rng = np.random.default_rng(3)

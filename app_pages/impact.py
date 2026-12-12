@@ -32,6 +32,9 @@ res, es, cm = _compare(tests)
 n_started = int(cm.loc[cm["ever"], "community_id"].nunique())
 n_never = int(cm.loc[~cm["ever"], "community_id"].nunique())
 
+st.markdown(
+    "**Did point-of-care testing help, and did the six modelled programs make a difference?**"
+)
 st.caption(
     "Communities got point-of-care testing at different times. We compare, month by month, "
     "communities that had it with communities that did not have it yet, in the same months. "

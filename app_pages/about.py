@@ -36,7 +36,7 @@ st.markdown(
   staffing).
 - **Clinic staff** (Aboriginal health workers and practitioners) use
   **Record a test (offline)**, which works with no connection and syncs later.
-- **The trial and program teams** use **Impact: testing & programs** and **Data quality**
+- **The trial and program teams** use **What's working** and **Data quality**
   to see whether point-of-care testing and other programs made a difference, and which data
   to fix.
 """

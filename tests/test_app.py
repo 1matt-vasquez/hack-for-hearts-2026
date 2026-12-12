@@ -8,15 +8,14 @@ from streamlit.testing.v1 import AppTest
 
 ENTRY = str(Path(__file__).resolve().parents[1] / "streamlit_app.py")
 PAGES = {
-    "app_pages/dashboard.py": "Clinic dashboard",
-    "app_pages/impact.py": "Impact: testing & programs",
+    "app_pages/dashboard.py": "Dashboard",
+    "app_pages/impact.py": "What's working",
     "app_pages/data_checks.py": "Data quality",
     "app_pages/heat_map.py": "Where to look",
     "app_pages/record.py": "Record a test (offline)",
     "app_pages/data.py": "Data",
     "app_pages/where_when.py": "Where & when",
     "app_pages/compare_tests.py": "Compare tests",
-    "app_pages/ask.py": "Ask (demo)",
     "app_pages/about.py": "About",
 }
 
@@ -39,7 +38,7 @@ def _titles(at: AppTest) -> list[str]:
 
 def test_home_is_clinic_dashboard():
     at = _app()
-    assert "Clinic dashboard" in _titles(at)
+    assert "Dashboard" in _titles(at)
 
 
 @pytest.mark.parametrize("path,title", PAGES.items())
@@ -101,12 +100,10 @@ def test_compare_tests_shows_sensitivity():
     assert "Sensitivity" in labels and "Specificity" in labels
 
 
-def test_demo_chat_answers_common_questions():
-    at = _app()
-    at.switch_page("app_pages/ask.py").run()
-    assert not at.exception, at.exception
-    assert any("not live AI" in w.value for w in at.warning)
-    at.chat_input[0].set_value("Where should we send support?").run()
+def test_floating_chat_answers_common_questions():
+    at = _app()  # the chat floats on every page, starting with the dashboard
+    assert any("not live AI" in c.value for c in at.caption)
+    at.chat_input(key="float_input").set_value("Where should we send support?").run()
     assert not at.exception, at.exception
     replies = [m for m in at.chat_message if m.name == "assistant"]
     assert replies and "not ranked" in replies[-1].markdown[0].value
@@ -322,6 +319,7 @@ def test_heat_map_every_show_option_renders():
 def test_heat_map_find_a_community_renders():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
+    at.radio(key="map_show").set_value("positives").run()
     box = at.selectbox(key="map_focus_positives")
     box.select(box.options[0]).run()
     assert not at.exception, at.exception
@@ -331,6 +329,7 @@ def test_heat_map_has_no_background_switch_and_whole_number_predictions():
     at = _app()
     at.switch_page("app_pages/heat_map.py").run()
     assert not any(sc.key == "map_background" for sc in at.segmented_control)
+    at.radio(key="map_show").set_value("positives").run()
     # the data's last complete month is Nov 2025, so the predictions are Dec 2025 to Feb 2026
     at.select_slider(key="map_when_positives").set_value(pd.Timestamp("2026-02-01")).run()
     assert not at.exception, at.exception
@@ -342,6 +341,7 @@ def test_heat_map_prediction_panel_and_group_check():
     at = AppTest.from_file(ENTRY, default_timeout=180)
     at.run()
     at.switch_page("app_pages/heat_map.py").run()
+    at.radio(key="map_show").set_value("positives").run()
     # the data's last complete month is Nov 2025, so the predictions are Dec 2025 to Feb 2026
     at.select_slider(key="map_when_positives").set_value(pd.Timestamp("2026-02-01")).run()
     assert not at.exception, at.exception
@@ -358,9 +358,18 @@ def test_heat_map_layers_and_time_slider():
     for layer in ("Numbers", "Heat", "Both"):
         at.segmented_control(key="map_layers").set_value(layer).run()
         assert not at.exception, f"{layer}: {at.exception}"
+    at.radio(key="map_show").set_value("positives").run()
     slider = at.select_slider(key="map_when_positives")
     assert slider.options[0] == "All time"
     assert slider.options[-1] == "Feb 2026 (predicted)"
     assert slider.options[1] == "Jan 2023"  # the first month of data
     slider.set_value(pd.Timestamp("2023-01-01")).run()
     assert not at.exception, at.exception
+
+
+def test_heat_map_positive_rate_shows_percent():
+    at = _app()
+    at.switch_page("app_pages/heat_map.py").run()
+    assert at.radio(key="map_show").value == "rate"  # opens on the rate, not raw counts
+    total = next(m.value for m in at.metric if m.label.startswith("Positive rate"))
+    assert total.endswith("%")

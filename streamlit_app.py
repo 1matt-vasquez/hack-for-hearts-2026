@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from app.demo_chat import NOTE, render
 from app.ui import sidebar_data_picker
 
 st.set_page_config(layout="wide", page_icon=":material/favorite:")
@@ -11,7 +12,7 @@ page = st.navigation(
         "": [
             st.Page(
                 "app_pages/dashboard.py",
-                title="Clinic dashboard",
+                title="Dashboard",
                 icon=":material/monitor_heart:",
                 default=True,
                 help="Tests, positive rate and time to treatment each month, for a region or one "
@@ -26,7 +27,7 @@ page = st.navigation(
             ),
             st.Page(
                 "app_pages/impact.py",
-                title="Impact: testing & programs",
+                title="What's working",
                 icon=":material/query_stats:",
                 help="Did point-of-care testing speed up treatment? Communities that had it "
                 "against communities that did not have it yet, in the same months.",
@@ -38,6 +39,8 @@ page = st.navigation(
                 help="Communities going quiet against their own history, and data that needs a "
                 "second look. Prompts to ask about, never verdicts.",
             ),
+        ],
+        "More": [
             st.Page(
                 "app_pages/record.py",
                 title="Record a test (offline)",
@@ -46,20 +49,12 @@ page = st.navigation(
                 "store when the connection is back, never counted twice.",
             ),
             st.Page(
-                "app_pages/ask.py",
-                title="Ask (demo)",
-                icon=":material/chat:",
-                help="Common questions, pre-written answers from the data. Demo, not live AI.",
-            ),
-            st.Page(
                 "app_pages/about.py",
                 title="About",
                 icon=":material/info:",
                 help="The problem, who it's for, the impact story and how community data "
                 "sovereignty is respected.",
             ),
-        ],
-        "Explore the data": [
             st.Page(
                 "app_pages/data.py",
                 title="Data",
@@ -90,3 +85,15 @@ EXPLORE = {"Data", "Where & when", "Compare tests"}
 sidebar_data_picker(show_tables=page.title in EXPLORE)
 st.title(page.title, icon=page.icon, anchor=False)
 page.run()
+
+# The demo chat floats in the bottom-right corner of every page.
+if "trial_tests" in st.session_state.get("tables", {}):
+    st.html(
+        "<style>.st-key-floating_chat{position:fixed;bottom:22px;right:28px;z-index:999;"
+        "width:auto}</style>"
+    )
+    with st.container(key="floating_chat"):
+        with st.popover("Ask the data", icon=":material/forum:", type="primary"):
+            with st.container(width=380):
+                st.caption(NOTE)
+                render(st.session_state["tables"], prefix="float")

@@ -1,17 +1,12 @@
 """Demo chat: common questions with pre-written answers, filled with numbers from the
-organisers' data. Not live AI: nothing is sent anywhere, and it works offline."""
+organisers' data. Not live AI: nothing is sent anywhere, and it works offline. Shared by the
+floating chat button on every page."""
 
 import pandas as pd
 import streamlit as st
 
 from app.core.silver import community_months, did_same_day, quiet_flags
 from app.pipeline import map_state
-
-tables: dict[str, pd.DataFrame] = st.session_state.get("tables", {})
-if "trial_tests" not in tables:
-    st.info("The organisers' dataset is missing: see the sidebar.", icon=":material/folder_open:")
-    st.stop()
-tests = tables["trial_tests"]
 
 
 @st.cache_data(show_spinner=False)
@@ -21,24 +16,45 @@ def _testing_effect(_tests: pd.DataFrame, n: int) -> tuple[dict, dict, pd.DataFr
     return did_same_day(cm), did_same_day(cm, col="pos_untreated"), quiet_flags(cm)
 
 
-state = map_state(tables)
-same, untreated, quiet = _testing_effect(tests, len(tests))
-names = tests.groupby("community_id").agg(
-    community=("community", "first"), region=("region", "first")
-)
-end = state["cm"]["month"].max()
-next_month = end + pd.DateOffset(months=1)
+class _Lazy:
+    """The numbers behind the answers, worked out only when a question is asked."""
+
+    def __init__(self, tables: dict[str, pd.DataFrame]) -> None:
+        self.tables = tables
+
+    def __getattr__(self, name: str):
+        tests = self.tables["trial_tests"]
+        state = map_state(self.tables)
+        same, untreated, quiet = _testing_effect(tests, len(tests))
+        names = tests.groupby("community_id").agg(
+            community=("community", "first"), region=("region", "first")
+        )
+        end = state["cm"]["month"].max()
+        values = {
+            "state": state,
+            "same": same,
+            "untreated": untreated,
+            "quiet": quiet,
+            "names": names,
+            "end": end,
+            "next_month": end + pd.DateOffset(months=1),
+        }
+        self.__dict__.update(values)
+        return values[name]
+
+
+D: _Lazy
 
 
 def _support() -> str:
-    flagged = {cid: why for cid, why in state["signals"].items() if why and cid in names.index}
+    flagged = {cid: why for cid, why in D.state["signals"].items() if why and cid in D.names.index}
     if not flagged:
         return "Nothing stands out this month against each community's own history."
     by_region: dict[str, list[str]] = {}
     for cid, why in flagged.items():
         extra = f" (+{len(why) - 1} more)" if len(why) > 1 else ""
-        by_region.setdefault(names.at[cid, "region"], []).append(
-            f"**{names.at[cid, 'community']}**: {why[0]}{extra}"
+        by_region.setdefault(D.names.at[cid, "region"], []).append(
+            f"**{D.names.at[cid, 'community']}**: {why[0]}{extra}"
         )
     lines = [f"{len(flagged)} communities have a reason to check in, by region (not ranked):"]
     for region in sorted(by_region):
@@ -55,17 +71,17 @@ def _support() -> str:
 def _testing() -> str:
     return (
         f"Yes, for speed of treatment. In the same months, communities with point-of-care "
-        f"testing treated **{same['effect'] * 100:.0f} more in every 100 positives on the day** "
-        f"(likely {same['low'] * 100:.0f} to {same['high'] * 100:.0f}) than communities that "
-        f"didn't have it yet: {same['live_share']:.0%} against {same['never_share']:.0%}. "
-        f"Positives never treated fell by about {abs(untreated['effect']) * 100:.0f} in every "
+        f"testing treated **{D.same['effect'] * 100:.0f} more in every 100 positives on the day** "
+        f"(likely {D.same['low'] * 100:.0f} to {D.same['high'] * 100:.0f}) than communities that "
+        f"didn't have it yet: {D.same['live_share']:.0%} against {D.same['never_share']:.0%}. "
+        f"Positives never treated fell by about {abs(D.untreated['effect']) * 100:.0f} in every "
         "100. We can't yet say anything about rheumatic fever: too few cases link back to a "
-        "test. See **Impact: testing & programs**."
+        "test. See **What's working**."
     )
 
 
 def _quiet() -> str:
-    recent = quiet[quiet["month"] > end - pd.DateOffset(months=3)]
+    recent = D.quiet[D.quiet["month"] > D.end - pd.DateOffset(months=3)]
     if recent.empty:
         return "No community went quiet in the last three months."
     items = [
@@ -84,7 +100,7 @@ def _month_name(m: int) -> str:
 
 
 def _season() -> str:
-    season = state["season"]
+    season = D.state["season"]
     top = sorted(season, key=lambda m: -season[m])[:3]
     low = sorted(season, key=lambda m: season[m])[:2]
     return (
@@ -97,17 +113,17 @@ def _season() -> str:
 
 
 def _next() -> str:
-    pred = state["pred"]
-    total = pred[pred["month"] == next_month]["expected"].sum()
+    pred = D.state["pred"]
+    total = pred[pred["month"] == D.next_month]["expected"].sum()
     rising = [
-        names.at[cid, "community"]
-        for cid, why in state["signals"].items()
-        if any(w.startswith("Predicted to rise") for w in why) and cid in names.index
+        D.names.at[cid, "community"]
+        for cid, why in D.state["signals"].items()
+        if any(w.startswith("Predicted to rise") for w in why) and cid in D.names.index
     ]
-    method = "the feature model" if state["use_features"] else "the seasonal method"
+    method = "the feature model" if D.state["use_features"] else "the seasonal method"
     text = (
         f"About **{total:.0f} positive tests** expected across trial communities in "
-        f"{next_month:%B %Y} ({method}). "
+        f"{D.next_month:%B %Y} ({method}). "
     )
     if rising:
         text += "Expected to rise above their own usual: " + ", ".join(sorted(rising)) + ". "
@@ -154,17 +170,11 @@ KEYWORDS = {
     "What can't this data tell us?": ["can't", "cannot", "limit", "not tell"],
 }
 
-st.warning(
-    "**Demo chat.** Answers are pre-written and filled with numbers from the organisers' "
-    "synthetic data. It is not live AI: nothing is sent anywhere, and it works offline.",
-    icon=":material/smart_toy:",
-)
 
-history = st.session_state.setdefault("demo_chat", [])
-picked = st.pills(
-    "Common questions", list(ANSWERS), selection_mode="single", key="demo_pick", default=None
+NOTE = (
+    "**Demo chat.** Answers are pre-written and filled with numbers from the organisers' "
+    "synthetic data. It is not live AI: nothing is sent anywhere, and it works offline."
 )
-typed = st.chat_input("Ask about this data (demo)")
 
 
 def _answer(question: str) -> str:
@@ -177,17 +187,39 @@ def _answer(question: str) -> str:
     return "In this demo I can answer these questions:\n" + "\n".join(f"- {k}" for k in ANSWERS)
 
 
-question = typed or (picked if picked and st.session_state.get("demo_last") != picked else None)
-if question:
-    if picked:
-        st.session_state["demo_last"] = picked
-    history.append({"role": "user", "content": question})
-    history.append({"role": "assistant", "content": _answer(question)})
-
-for msg in history[-8:]:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
-if history and st.button("Clear chat", icon=":material/delete_sweep:", key="demo_clear"):
-    st.session_state["demo_chat"] = []
-    st.session_state["demo_last"] = None
-    st.rerun()
+def render(tables: dict[str, pd.DataFrame], prefix: str, keep: int = 12, height: int = 360) -> None:
+    """Question pills on top, the conversation in a box that scrolls itself to the newest
+    answer, and the typing box at the bottom. `prefix` keeps the widget keys apart; both places
+    share one conversation."""
+    global D
+    D = _Lazy(tables)
+    history = st.session_state.setdefault("demo_chat", [])
+    picked = st.pills(
+        "Common questions",
+        list(ANSWERS),
+        selection_mode="single",
+        key=f"{prefix}_pick",
+        default=None,
+        label_visibility="collapsed",
+    )
+    box = st.container(height=height, autoscroll=True, border=True)
+    typed = st.chat_input("Ask about this data (demo)", key=f"{prefix}_input")
+    last_key = f"{prefix}_last"
+    question = typed or (picked if picked and st.session_state.get(last_key) != picked else None)
+    if question:
+        if picked:
+            st.session_state[last_key] = picked
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": _answer(question)})
+    with box:
+        if not history:
+            st.caption("Tap a question above, or type one below.")
+        for msg in history[-keep:]:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+    if history and st.button(
+        "Clear chat", icon=":material/delete_sweep:", key=f"{prefix}_clear", type="tertiary"
+    ):
+        st.session_state["demo_chat"] = []
+        st.session_state[last_key] = None
+        st.rerun()

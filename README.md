@@ -41,15 +41,15 @@ uv run streamlit run streamlit_app.py     # opens http://localhost:8501
 
 | Page | What it does |
 |---|---|
-| **Clinic dashboard** | Opens first. Tests, positive rate and time to treatment each month, for a region or one community, with a plain-English summary of the last complete month and the data problems shown openly. |
-| **Impact: testing & programs** | Point-of-care testing against communities without it yet, same months: same-day treatment, positives never treated, the jump at each start month, and ARF (too few to tell). Also all six modelled programs, each compared with regions without it. |
+| **Dashboard** | Opens first. Tests, positive rate and time to treatment each month, for a region or one community, with a plain-English summary of the last complete month and the data problems shown openly. |
+| **What's working** | Point-of-care testing against communities without it yet, same months: same-day treatment, positives never treated, the jump at each start month, and ARF (too few to tell). Also all six modelled programs, each compared with regions without it. |
 | **Where to look** | Where positives are above each place's own usual, this month and predicted for the next three. Works without internet (no background map). Shows how good the prediction is. |
 | **Data quality** | Communities going quiet against their own history, and analysers or swab collection clearly off the program's standard. |
 | **Record a test (offline)** | Offline mode: record a test with no connection; it waits on the laptop and syncs to the health service's store, never counted twice. |
 | **Data** | Any of the organisers' tables (pick it in the sidebar): shape, inferred column types, missing values and a chart for any column. |
 | **Where & when** | Tests and results by place and over time, for the health service. Places are listed by name and never ranked or flagged; places with few results show only their test count. Shows a map when there are latitude/longitude columns. |
 | **Compare tests** | A quick test against a reference test: sensitivity, specificity, PPV, NPV and agreement, with 95% intervals, overall and by group. |
-| **Ask (demo)** | Common questions with pre-written answers filled from the data: where to send support, what's working, what's quiet, what's next. Not live AI. |
+| **Ask the data** (floating button, every page) | Common questions with pre-written answers filled from the data: where to send support, what's working, what's quiet, what's next. Not live AI. |
 | **About** | The problem, who it's for, where a person says yes, how we used the data, data sovereignty, who we spoke to. |
 
 ## Test it

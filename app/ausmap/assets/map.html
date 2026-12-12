@@ -78,7 +78,8 @@ if (D.tiles.viewport) {  // Google asks for its name, and the copyright text of 
   map.on("moveend", credit); credit();
 }
 
-const glow = L.layerGroup(D.glow.map(g => L.geoJSON(g.shape, {interactive: false, style: {stroke: false, fillColor: g.colour, fillOpacity: .32}})));
+const glows = (D.glows || [{min: 0, max: 7, layers: D.glow}]).map(g => ({min: g.min, max: g.max,
+  group: L.layerGroup(g.layers.map(l => L.geoJSON(l.shape, {interactive: false, style: {stroke: false, fillColor: l.colour, fillOpacity: .36}})))}));
 
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 // The insights panel. Everything is built with textContent, never HTML, so names stay plain text.
@@ -141,7 +142,8 @@ function tidy() {  // hide a name when it would cover another pin or name
   const show = D.show || {pins: true, glow: true};
   if (show.pins) { if (!map.hasLayer(layer)) { map.removeLayer(close ? far : near); layer.addTo(map); } }
   else { map.removeLayer(far); map.removeLayer(near); }
-  if (show.glow && (map.getZoom() < 7 || !show.pins)) glow.addTo(map); else glow.remove();  // up close, the colour would hide the streets
+  const z = map.getZoom();  // sharper glow as you zoom in
+  glows.forEach(g => { if (show.glow && z >= g.min && z < g.max) g.group.addTo(map); else g.group.remove(); });
   const used = (close ? places : regions).map(m => ({m, r: m.dot.getBoundingClientRect()}));
   const names = [];
   used.forEach(({m}) => {

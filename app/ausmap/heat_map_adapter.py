@@ -11,7 +11,7 @@ except ImportError:  # run from inside clinic_followup/
     import ausmap
 
 
-def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=None, tiles=None, insights=None, region_insights=None, layers="Both"):
+def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=None, tiles=None, insights=None, region_insights=None, layers="Both", suffix="", region_text=None):
     """Return one HTML page for st.iframe.
 
     value: the numeric column shown on the pins, such as "count". Region pins show its sum.
@@ -30,7 +30,7 @@ def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=
     def text(number):
         if pd.isna(number):
             return "–"
-        return "<5" if hide_small and number < 5 else f"{number:,.{decimals}f}"
+        return "<5" if hide_small and number < 5 else f"{number:,.{decimals}f}{suffix}"
 
     points["number"] = points[value].map(text)
     # The label can hold the exact count, so leave it out when that count is hidden.
@@ -38,6 +38,9 @@ def heat_map_html(pts, tables, value, title, hide_small=True, decimals=0, focus=
         [[title, p.number]] + ([] if p.number == "<5" else [["Detail", str(p.label)]])
         for p in points.itertuples()
     ]
-    regions = points.groupby("health_region")[value].sum().map(text)
+    if region_text is not None:  # e.g. a rate worked out from each region's own totals
+        regions = pd.Series(region_text).reindex(points["health_region"].unique()).fillna("–")
+    else:
+        regions = points.groupby("health_region")[value].sum().map(text)
     top = ausmap.density_grid(points)[2].max() if len(points) else 1
     return ausmap.build_map(points, regions, top, tiles, focus, insights, region_insights, layers)

@@ -44,13 +44,16 @@ cm, season, feats, scores = state["cm"], state["season"], state["feats"], state[
 use_features, pred = state["use_features"], state["pred"]
 place_info, region_info, signals = state["places"], state["regions"], state["signals"]
 
+MIN_TESTS_FOR_RATE = 20
 SHOW = {
+    "rate": "Positive rate (% of tests)",
     "positives": "Positive Strep A tests",
     "tests": "All Strep A tests",
     "arf": "Rheumatic fever episodes",
     "rising": "Above its own usual",
 }
 ALL_TIME = "All time"
+region_text: dict[str, str] = {}
 actual_months = [pd.Timestamp(m) for m in sorted(cm["month"].unique())]
 future_months = [pd.Timestamp(m) for m in sorted(pred["month"].unique())]
 
@@ -79,7 +82,7 @@ with st.sidebar:
         months, future = actual_months[12:], future_months
     else:
         months = actual_months
-        future = future_months if show == "positives" else []
+        future = future_months if show == "positives" else []  # predictions are positive counts
     options: list[Any] = ([ALL_TIME] if show != "rising" else []) + months + future
     label = {
         o: o if o == ALL_TIME else o.strftime("%b %Y") + (" (predicted)" if o in future else "")
@@ -117,6 +120,36 @@ with st.sidebar:
             legend_title = "Predicted positive tests"
             total_label = f"Predicted positives, {label[when]}"
             total = f"{hp['value'].sum():,.0f}"
+    elif show == "rate":
+        # Share of tests that were positive, so more testing doesn't look like more Strep A.
+        allt = map_counts(tables, tests, "tests", month=month)
+        pos = map_counts(tables, tests, "positives", month=month)[["community_id", "count"]]
+        pts = allt.merge(pos.rename(columns={"count": "pos"}), on="community_id", how="left")
+        pts["pos"] = pts["pos"].fillna(0)
+        ok = pts["count"] >= MIN_TESTS_FOR_RATE
+        rate = pts["pos"] / pts["count"]
+        pts["label"] = [
+            f"{int(p)} of {int(n)} tests positive"
+            if good
+            else f"fewer than {MIN_TESTS_FOR_RATE} tests"
+            for p, n, good in zip(pts["pos"], pts["count"], ok, strict=True)
+        ]
+        pts["weight"] = rate.where(ok, 0.0)
+        pts["count"] = (rate * 100).round(0).where(ok)
+        in_month = tests
+        if month is not None:
+            in_month = tests[tests["visit_date"].dt.to_period("M").dt.to_timestamp() == month]
+        by_region = in_month.groupby("region").agg(
+            n=("result", "size"), pos=("result", lambda r: (r == "Positive").sum())
+        )
+        region_text = {
+            str(r): f"{row.pos / row.n:.0%}" if row.n >= MIN_TESTS_FOR_RATE else "–"
+            for r, row in by_region.iterrows()
+        }
+        legend_title = SHOW[show]
+        total_label = f"Positive rate, {label[when]}"
+        overall = (in_month["result"] == "Positive").sum() / max(1, len(in_month))
+        total = f"{overall:.0%}"
     else:
         pts = map_counts(tables, tests, show, month=month)
         pts["weight"] = pts["count"]
@@ -155,7 +188,9 @@ st.iframe(
         tables,
         "count",
         legend_title,
-        hide_small=not is_pred,
+        hide_small=not is_pred and show != "rate",
+        suffix="%" if show == "rate" else "",
+        region_text=region_text if show == "rate" else None,
         layers=layers,
         decimals=0,
         focus=focus,
